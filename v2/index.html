@@ -22,7 +22,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #roomWrap{flex:1;position:relative;margin:4px 12px}
 #room{position:absolute;inset:0;border-radius:26px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.18);transition:background .6s}
 .wall{position:absolute;left:0;right:0;top:0;height:62%}
-.floor{position:absolute;left:0;right:0;bottom:0;height:42%;transform:skewY(-2deg);transform-origin:left bottom}
+.floor{position:absolute;left:-6%;right:-6%;bottom:0;height:44%;transform:perspective(420px) rotateX(24deg);transform-origin:center bottom;box-shadow:inset 0 26px 30px rgba(255,255,255,.35)}
 .baseboard{position:absolute;left:0;right:0;top:60%;height:6px;background:rgba(255,255,255,.35)}
 .arch{position:absolute;top:5%;left:50%;transform:translateX(-50%);width:46%;height:52%;border:3px solid rgba(212,175,55,.55);border-bottom:none;border-radius:999px 999px 0 0;pointer-events:none}
 .arch2{width:56%;height:58%;border-color:rgba(244,164,196,.5)}
@@ -33,6 +33,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 .slot .ghost{opacity:.34;filter:grayscale(.4)}
 .slot .nm{font-size:10px;opacity:.75;margin-top:1px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
 .slot.filled{border-color:transparent;background:transparent}
+.slot.filled .ghost{filter:drop-shadow(0 10px 8px rgba(90,50,20,.35))}
 .slot.filled .ghost{opacity:1;filter:none;animation:pop .38s cubic-bezier(.2,1.6,.4,1)}
 .slot.filled .nm{opacity:0}
 .slot.hinting{border-color:#fde68a;background:rgba(253,230,138,.28);animation:pulse .7s 3}
@@ -67,7 +68,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#fff;border:1px solid rgba(244,164,196,.8);color:#c2187a;box-shadow:0 8px 24px rgba(219,112,147,.3);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .25s;z-index:90;pointer-events:none;white-space:nowrap}
 .confetti{position:fixed;z-index:85;pointer-events:none;font-size:20px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(560deg);opacity:.9}}
-#cat{position:absolute;right:10px;bottom:8px;z-index:5;text-align:center;pointer-events:none}
+#cat{position:absolute;right:10px;bottom:8px;z-index:40;text-align:center;cursor:grab;touch-action:none}
 #cat .face{position:relative;width:86px;height:96px;margin:0 auto;animation:bob 2.2s ease-in-out infinite;display:block}
 #cat .body{position:absolute;left:50%;bottom:0;transform:translateX(-50%);line-height:0}
 #cat .wear{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:46px;line-height:1}
@@ -231,8 +232,11 @@ function renderRoom(theme){
   <div class="floor" style="background:repeating-linear-gradient(90deg,#e3b98a 0 46px,#d9ab78 46px 92px)"></div>
   <div class="arch"></div><div class="arch arch2"></div><div class="baseboard"></div><div class="window" style="left:6%"></div><div class="window" style="right:6%;width:18%"></div>`;
   const size=items.length<=8?76:items.length<=14?62:52;
+  const BIG=['床','沙发','衣柜','冰箱','桌子','梳妆台','书架','电视','浴缸','钢琴','洗衣机'];
   items.forEach((it,i)=>{const d=document.createElement('div');d.className='slot';d.id='slot'+i;
-    d.style.cssText=`left:${it.x}%;top:${it.y}%;width:${size}px;height:${size+8}px`;
+    const sc=BIG.includes(it.name)?1.45:ZONE[it.name]==='surface'?.82:1.05;
+    const depth=.82+it.y/100*.36;
+    d.style.cssText=`left:${it.x}%;top:${it.y}%;width:${size*sc}px;height:${(size+8)*sc}px;z-index:${Math.round(it.y)};transform:translate(-50%,-50%) scale(${depth})`;
     d.innerHTML=`<div class="ghost">${icon(it,size*.52)}</div><div class="nm">${it.name}</div>`;
     room.appendChild(d)});
   const rug=document.createElement('div');rug.id='rug';room.appendChild(rug);
@@ -242,7 +246,7 @@ function renderRoom(theme){
   const paw=document.createElement('button');paw.id='paw';paw.textContent='🐾';
   paw.style.left=(8+Math.random()*80)+'%';paw.style.top=(12+Math.random()*66)+'%';
   paw.onclick=()=>{paw.remove();timeLeft+=10;updateHud();toast('🐾 找到猫爪印！+10 秒');catSay('被你发现啦！🐱');beep(1250,.2,'triangle',.06)};room.appendChild(paw);
-  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face" id="catFace"></span>';room.appendChild(cat);drawCat();
+  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face" id="catFace"></span>';room.appendChild(cat);drawCat();makeCatDraggable(cat,room);
 }
 function renderTray(){
   const box=$('items');box.innerHTML='';
@@ -303,6 +307,14 @@ function comboHit(){
 }
 function drawCat(){const f=$('catFace');if(!f)return;const o=OUTFITS[save.outfit%OUTFITS.length];
   f.innerHTML=`<span class="body"><svg viewBox="0 0 100 110" width="84" height="92"><ellipse cx="50" cy="102" rx="30" ry="6" fill="rgba(219,112,147,.25)"/><path d="M78 88 Q98 82 94 58 Q92 44 82 46 Q90 66 72 76Z" fill="#f4a259"/><ellipse cx="50" cy="76" rx="27" ry="28" fill="#f7b267"/><ellipse cx="50" cy="82" rx="16" ry="19" fill="#fff1e0"/><circle cx="50" cy="34" r="24" fill="#f7b267"/><path d="M30 20 L26 4 L44 14Z" fill="#f7b267"/><path d="M70 20 L74 4 L56 14Z" fill="#f7b267"/><path d="M32 17 L30 9 L40 14Z" fill="#f9c6da"/><path d="M68 17 L70 9 L60 14Z" fill="#f9c6da"/><circle cx="41" cy="34" r="3.2" fill="#5b3a29"/><circle cx="59" cy="34" r="3.2" fill="#5b3a29"/><path d="M47 41 Q50 44 53 41" stroke="#c2187a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="34" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><circle cx="66" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><ellipse cx="36" cy="102" rx="9" ry="5" fill="#f7b267"/><ellipse cx="64" cy="102" rx="9" ry="5" fill="#f7b267"/>${o[0]?`<path d="M38 56 Q50 50 62 56 L70 92 Q50 100 30 92Z" fill="${o[0]}"/><path d="M38 56 Q50 64 62 56 L64 66 Q50 72 36 66Z" fill="rgba(255,255,255,.55)"/><circle cx="50" cy="80" r="4" fill="#fff" opacity=".8"/>`:''}</svg></span>${o[1]?`<span class="acc">${o[1]}</span>`:''}`}
+function makeCatDraggable(cat,room){
+  cat.addEventListener('pointerdown',e=>{e.preventDefault();const r=room.getBoundingClientRect();
+    const move=ev=>{cat.style.right='auto';cat.style.bottom='auto';
+      cat.style.left=Math.max(0,Math.min(r.width-90,ev.clientX-r.left-45))+'px';
+      cat.style.top=Math.max(0,Math.min(r.height-130,ev.clientY-r.top-60))+'px'};
+    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);catSay('这里视野好！🐱')};
+    addEventListener('pointermove',move);addEventListener('pointerup',up)});
+}
 function catSay(t){const s=$('catSay');if(s)s.textContent=t}
 function hearts(el){const r=el.getBoundingClientRect();for(let k=0;k<6;k++){const s=document.createElement('div');s.className='heart';s.textContent=['💗','💕','🌸'][k%3];
   s.style.cssText=`left:${r.left+r.width/2+(Math.random()-.5)*60}px;top:${r.top}px;font-size:${15+Math.random()*13}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),1150)}}
