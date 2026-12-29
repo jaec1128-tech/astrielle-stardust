@@ -25,9 +25,10 @@ h1{font-size:20px;margin:2px 0;color:#c2187a}
 .slot.filled img{filter:drop-shadow(0 10px 9px rgba(90,50,20,.35));animation:pop .42s cubic-bezier(.2,1.7,.4,1)}
 .slot.filled .nm{display:none}
 .slot[data-img="bed"] img{transform:scaleX(.82)}
-.slot[data-img="sofa"] img{transform:rotate(3deg) skewY(5deg)}
-.slot[data-img="tv"] img{transform:rotate(-3deg) skewY(-5deg)}
+.slot[data-img="sofa"] img{transform:scaleX(-1)}
+.slot[data-img="tv"] img{transform:scaleX(-1)}
 .slot[data-img="rug"] img{transform:scaleY(.55);transform-origin:50% 100%}
+.slot.filled[data-img="sofa"] img,.slot.filled[data-img="tv"] img,.slot.filled[data-img="bed"] img,.slot.filled[data-img="rug"] img{animation:none}
 .slot.hintGlow img{filter:drop-shadow(0 0 14px #f472b6) opacity(.85)}
 @keyframes pop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
 #girl{position:absolute;right:1%;bottom:2%;width:24%;z-index:60;text-align:center;cursor:grab;touch-action:none}
@@ -95,8 +96,8 @@ const POOL=[
 {name:'衣柜',img:'wardrobe',zone:'floor',w:11},{name:'冰箱',img:'fridge',zone:'floor',w:13},
 {name:'桌子',img:'table',zone:'floor',w:17},{name:'梳妆台',img:'vanity',zone:'floor',w:15},
 {name:'书架',img:'bookshelf',zone:'floor',w:12},{name:'电视',img:'tv',zone:'floor',w:20},
-{name:'地毯',img:'rug',zone:'rug',w:26},{name:'绿植',img:'plant',zone:'surface',w:11},
-{name:'花瓶',img:'vase',zone:'surface',w:9},{name:'台灯',img:'lamp',zone:'surface',w:10}];
+{name:'地毯',img:'rug',zone:'rug',w:26},{name:'绿植',img:'plant',zone:'surface',w:9},
+{name:'花瓶',img:'vase',zone:'surface',w:7.5},{name:'台灯',img:'lamp',zone:'surface',w:6.5}];
 const THEMES=['温馨公寓','奶油卧室','樱花小屋','法式公寓','草莓甜心屋','薄荷清凉屋','云朵小窝','蜂蜜小屋','玫瑰花园房','星空阁楼','海边小屋','森林木屋','糖果屋','复古洋房','阳光玻璃房'];
 const PRAISE=['摆得太好看啦！💕','就是这个位置！✨','小屋越来越温馨啦！','主人好厉害！🌸','完美！继续继续！'];
 let save=JSON.parse(localStorage.getItem('creamHomeV3')||'{"unlocked":1,"coins":100,"stars":{},"outfit":0}');
@@ -112,26 +113,44 @@ function hearts(el){const r=el.getBoundingClientRect();for(let i=0;i<6;i++){cons
 s.className='heart';s.textContent=['💕','✨','🌸'][i%3];
 s.style.cssText=`left:${r.left+r.width/2+(Math.random()-.5)*70}px;top:${r.top}px;font-size:${15+Math.random()*13}px`;
 document.body.appendChild(s);setTimeout(()=>s.remove(),1200)}}
-const ANCHOR={床:[67,60],衣柜:[27,62],冰箱:[13,68],沙发:[84,82],电视:[37,87],桌子:[55,78],梳妆台:[15,85],书架:[46,60],地毯:[52,95]};
-const HOSTS={花瓶:['桌子','梳妆台','书架'],绿植:['书架','桌子','梳妆台'],台灯:['床','桌子','梳妆台']};
-const TOPOFF={桌子:10.5,梳妆台:12,书架:16.5,床:12};
+const ANCHOR={
+ 衣柜:[41,61],书架:[30,67],冰箱:[19,73],
+ 床:[71,70],沙发:[83,87],
+ 电视:[36,91],梳妆台:[15,89],桌子:[52,79],地毯:[61,95]};
+/* duplicate pieces get planned symmetric spots, not random offsets */
+const DUPANCHOR={
+ 绿植:[[90,95],[12,80]],花瓶:[],台灯:[],
+ 桌子:[[30,82]],书架:[[22,64]],梳妆台:[[64,64]],沙发:[[58,92]],地毯:[[40,97]]};
+const HOSTS={花瓶:['桌子','梳妆台'],绿植:['书架'],台灯:['床','梳妆台']};
+const TOPOFF={桌子:9,梳妆台:10.5,书架:15,床:11};
+/* surface spot on host: [dx,dy] from host anchor, base sits on tabletop */
+const SURFSPOT={
+ '花瓶@桌子':[-3.5,-9],'花瓶@梳妆台':[3,-10.5],
+ '绿植@书架':[0,-15],
+ '台灯@床':[10,-11],'台灯@梳妆台':[-3.5,-10.5]};
 function layout(list,rnd){
-  const jitter=()=>rnd()*2-1;
   const occ={};
   list.filter(i=>i.zone!=='surface').forEach(it=>{
-    const a=ANCHOR[it.name]||[50,80],k=occ[it.name]=(occ[it.name]||0)+1;
-    it.x=a[0]+jitter()*.6+(k-1)*11;it.y=a[1]+jitter()*.4+(k-1)*4;
-    if(it.x>90){it.x=a[0]-(k-1)*11;it.y=a[1]+5}});
-  const surf=list.filter(i=>i.zone==='surface');
+    const k=occ[it.name]=(occ[it.name]||0)+1;
+    let a=ANCHOR[it.name]||[50,80];
+    if(k>1&&DUPANCHOR[it.name]&&DUPANCHOR[it.name][k-2])a=DUPANCHOR[it.name][k-2];
+    else if(k>1)a=[a[0]+(k-1)*9,a[1]+(k-1)*3];
+    it.x=a[0];it.y=a[1];});
   const hostUse={};
-  surf.forEach((it,i)=>{
+  list.filter(i=>i.zone==='surface').forEach(it=>{
+    const dupN=(occ[it.name]=(occ[it.name]||0)+1);
+    /* second plant goes to floor corner instead of stacking on shelf */
+    if(it.name==='绿植'&&dupN>1){const a=DUPANCHOR['绿植'][dupN-2]||[90,95];
+      it.x=a[0];it.y=a[1];it.zone='floor';return}
     const cands=(HOSTS[it.name]||['桌子']).flatMap(n=>list.filter(o=>o.name===n));
     const host=cands.sort((a,b)=>(hostUse[list.indexOf(a)]||0)-(hostUse[list.indexOf(b)]||0))[0]
       ||list.find(o=>o.zone==='floor');
     if(host){const hi=list.indexOf(host),k=hostUse[hi]=(hostUse[hi]||0)+1;
-      it.x=host.x+[0,-4.5,4.5,-2.2,2.2][(k-1)%5];it.y=host.y-(TOPOFF[host.name]||13)-Math.floor((k-1)/5)*4}
-    else{it.x=48;it.y=80}});
-  list.forEach(it=>{it.x=Math.max(9,Math.min(91,it.x));it.y=Math.max(34,Math.min(96,it.y))});
+      const spot=SURFSPOT[it.name+'@'+host.name]||[0,-(TOPOFF[host.name]||10)];
+      const side=k>1?(k%2?6.5:-6.5):0;
+      it.x=host.x+spot[0]+side;it.y=host.y+spot[1]}
+    else{it.x=52;it.y=70}});
+  list.forEach(it=>{it.x=Math.max(8,Math.min(92,it.x));it.y=Math.max(40,Math.min(97,it.y))});
 }
 function startLevel(n,first){
   const go=()=>startReal(n);
