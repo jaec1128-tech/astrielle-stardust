@@ -213,7 +213,7 @@ function renderRoom(theme){
   const size=items.length<=8?76:items.length<=14?62:52;
   items.forEach((it,i)=>{const d=document.createElement('div');d.className='slot';d.id='slot'+i;
     d.style.cssText=`left:${it.x}%;top:${it.y}%;width:${size}px;height:${size+8}px`;
-    d.innerHTML=`<div class="ghost" style="font-size:${size*.52}px;line-height:1.1">${it.emoji}</div><div class="nm">${it.name}</div>`;
+    d.innerHTML=`<div class="ghost">${icon(it,size*.52)}</div><div class="nm">${it.name}</div>`;
     room.appendChild(d)});
   const rug=document.createElement('div');rug.id='rug';room.appendChild(rug);
   for(let k=0;k<3;k++){const d=document.createElement('button');d.className='dust';d.textContent='💨';
@@ -228,7 +228,7 @@ function renderTray(){
   const box=$('items');box.innerHTML='';
   items.forEach((it,i)=>{if(it.done)return;const d=document.createElement('div');
     d.className='item'+(it.locked?' locked':'');d.dataset.i=i;
-    d.innerHTML=`<div class="e">${it.locked?'🔒':it.box?'🎁':it.emoji}</div><div class="n">${it.locked?'先放'+it.need:it.box?'点我拆箱':it.name}</div>`;
+    d.innerHTML=`<div class="e">${it.locked?'🔒':it.box?'🎁':icon(it,34)}</div><div class="n">${it.locked?'先放'+it.need:it.box?'点我拆箱':it.name}</div>`;
     d.addEventListener('pointerdown',e=>beginDrag(e,i,d));box.appendChild(d)});
   $('trayTip').textContent=items.every(i=>i.done)?'全部摆好啦 🎉':'👇 按住家具，拖到房间里发光的虚线框上';
 }
@@ -259,7 +259,16 @@ function beginDrag(e,i,el){
       if(near>=0)toast(`这里是放「${items[near].name}」的哦`)}};
   addEventListener('pointermove',move);addEventListener('pointerup',up);
 }
-const OUTFITS=[['',''],['👗','🎀'],['🧥','🧣'],['👘','🌸'],['🩰','👑'],['👚','🌻'],['🥻','💎']];
+const ICONS={
+'冰箱':'<svg viewBox="0 0 60 80" width="42" height="56"><rect x="12" y="4" width="36" height="72" rx="7" fill="#e8f4fb" stroke="#9fc6dd" stroke-width="3"/><line x1="12" y1="30" x2="48" y2="30" stroke="#9fc6dd" stroke-width="3"/><rect x="40" y="12" width="4" height="12" rx="2" fill="#7fb3cc"/><rect x="40" y="38" width="4" height="16" rx="2" fill="#7fb3cc"/><circle cx="24" cy="18" r="4" fill="#f9a8c9"/><path d="M20 52 q5-6 10 0 q-5 5-10 0" fill="#a7e3c5"/></svg>',
+'花瓶':'<svg viewBox="0 0 60 80" width="42" height="56"><path d="M24 34 h12 l3 10 q8 6 6 18 q-2 14-15 14 q-13 0-15-14 q-2-12 6-18z" fill="#fbd3e0" stroke="#e58bb1" stroke-width="3"/><path d="M30 34 V16 M30 22 q-10-2-12-12 M30 20 q10-4 11-14" stroke="#5da86e" stroke-width="3" fill="none"/><circle cx="17" cy="10" r="7" fill="#f472b6"/><circle cx="30" cy="8" r="7" fill="#fb923c"/><circle cx="43" cy="7" r="7" fill="#f9a8d4"/><circle cx="17" cy="10" r="2.5" fill="#fff3c9"/><circle cx="30" cy="8" r="2.5" fill="#fff3c9"/><circle cx="43" cy="7" r="2.5" fill="#fff3c9"/></svg>',
+'缝纫机':'<svg viewBox="0 0 80 60" width="56" height="42"><rect x="6" y="48" width="68" height="7" rx="3" fill="#c98f52"/><path d="M14 48 V22 q0-8 8-8 h34 q10 0 10 10 v6 h-12 v-6 H26 v24z" fill="#f9a8d4" stroke="#db6b9c" stroke-width="3"/><rect x="58" y="28" width="4" height="14" fill="#94a3b8"/><circle cx="60" cy="46" r="3" fill="#64748b"/><circle cx="20" cy="22" r="6" fill="#fff" stroke="#db6b9c" stroke-width="3"/><circle cx="44" cy="8" r="5" fill="#67e8f9"/></svg>',
+'桌子':'<svg viewBox="0 0 80 60" width="56" height="42"><rect x="6" y="16" width="68" height="8" rx="4" fill="#d9a066"/><rect x="12" y="24" width="7" height="30" fill="#b57f45"/><rect x="61" y="24" width="7" height="30" fill="#b57f45"/><rect x="30" y="4" width="20" height="12" rx="3" fill="#f9c6da"/><circle cx="40" cy="2" r="4" fill="#f472b6"/></svg>',
+'绿植':'<svg viewBox="0 0 60 80" width="42" height="56"><path d="M18 52 h24 l-3 24 h-18z" fill="#f2a65a"/><rect x="15" y="46" width="30" height="9" rx="4" fill="#e58e45"/><path d="M30 46 C30 34 24 30 14 30 C16 42 22 46 30 46 C30 34 36 30 46 30 C44 42 38 46 30 46 C30 32 34 24 30 12 C24 22 26 36 30 46" fill="#6fce8b" stroke="#3f9d5c" stroke-width="2"/></svg>',
+'衣柜':'<svg viewBox="0 0 60 80" width="42" height="56"><rect x="10" y="4" width="40" height="72" rx="5" fill="#e9c39a" stroke="#b57f45" stroke-width="3"/><line x1="30" y1="4" x2="30" y2="76" stroke="#b57f45" stroke-width="3"/><rect x="15" y="12" width="10" height="24" rx="3" fill="#f7e3c8"/><rect x="35" y="12" width="10" height="24" rx="3" fill="#f7e3c8"/><circle cx="26" cy="44" r="3" fill="#c2187a"/><circle cx="34" cy="44" r="3" fill="#c2187a"/></svg>',
+'鱼缸':'<svg viewBox="0 0 80 60" width="56" height="42"><path d="M10 14 h60 l-6 38 q-1 5-6 5 H22 q-5 0-6-5z" fill="#cdeffd" stroke="#7cc4e8" stroke-width="3" opacity=".92"/><path d="M14 26 q10-6 20 0 q10 6 20 0 q8-5 14-1" stroke="#7cc4e8" stroke-width="3" fill="none"/><path d="M28 40 q10-9 20 0 q-10 9-20 0 M48 40 l9-7 v14z" fill="#fb923c"/><circle cx="35" cy="38" r="2.4" fill="#5b3a29"/><circle cx="58" cy="32" r="3" fill="#fff" opacity=".8"/><circle cx="64" cy="24" r="2.2" fill="#fff" opacity=".8"/></svg>'};
+function icon(it,size){return ICONS[it.name]||`<span style="font-size:${size}px;line-height:1.1">${it.emoji}</span>`}
+const OUTFITS=[['',''],['#f472b6','🎀'],['#f2c48d','🧣'],['#f9a8d4','🌸'],['#fbcfe8','👑'],['#fde68a','🌻'],['#c084fc','💎']];
 const OUTFIT_NAMES=['素颜猫猫','草莓公主裙','奶油大衣','樱花和服','芭蕾皇冠','向日葵小衫','宝石礼服'];
 const PRAISE=['好好看！💕','就是这个感觉！','温馨度+1 🧁','猫猫很满意！🐱','太治愈啦～','眼光真好！🎀','小窝变漂亮了！'];
 const STYLES=[['奶油','none','#fff3d6'],['草莓','hue-rotate(-35deg) saturate(1.5)','#ffe0ec'],['薄荷','hue-rotate(70deg) saturate(1.2)','#dcf7e8']];
@@ -273,7 +282,7 @@ function comboHit(){
   $('lvSub').textContent=`🪙 ${save.coins} · 温馨度 ${Math.round(placed/items.length*100)}%`;
 }
 function drawCat(){const f=$('catFace');if(!f)return;const o=OUTFITS[save.outfit%OUTFITS.length];
-  f.innerHTML=`<span class="body"><svg viewBox="0 0 100 110" width="84" height="92"><ellipse cx="50" cy="102" rx="30" ry="6" fill="rgba(219,112,147,.25)"/><path d="M78 88 Q98 82 94 58 Q92 44 82 46 Q90 66 72 76Z" fill="#f4a259"/><ellipse cx="50" cy="76" rx="27" ry="28" fill="#f7b267"/><ellipse cx="50" cy="82" rx="16" ry="19" fill="#fff1e0"/><circle cx="50" cy="34" r="24" fill="#f7b267"/><path d="M30 20 L26 4 L44 14Z" fill="#f7b267"/><path d="M70 20 L74 4 L56 14Z" fill="#f7b267"/><path d="M32 17 L30 9 L40 14Z" fill="#f9c6da"/><path d="M68 17 L70 9 L60 14Z" fill="#f9c6da"/><circle cx="41" cy="34" r="3.2" fill="#5b3a29"/><circle cx="59" cy="34" r="3.2" fill="#5b3a29"/><path d="M47 41 Q50 44 53 41" stroke="#c2187a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="34" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><circle cx="66" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><ellipse cx="36" cy="102" rx="9" ry="5" fill="#f7b267"/><ellipse cx="64" cy="102" rx="9" ry="5" fill="#f7b267"/></svg></span>${o[0]?`<span class="wear">${o[0]}</span>`:''}${o[1]?`<span class="acc">${o[1]}</span>`:''}`}
+  f.innerHTML=`<span class="body"><svg viewBox="0 0 100 110" width="84" height="92"><ellipse cx="50" cy="102" rx="30" ry="6" fill="rgba(219,112,147,.25)"/><path d="M78 88 Q98 82 94 58 Q92 44 82 46 Q90 66 72 76Z" fill="#f4a259"/><ellipse cx="50" cy="76" rx="27" ry="28" fill="#f7b267"/><ellipse cx="50" cy="82" rx="16" ry="19" fill="#fff1e0"/><circle cx="50" cy="34" r="24" fill="#f7b267"/><path d="M30 20 L26 4 L44 14Z" fill="#f7b267"/><path d="M70 20 L74 4 L56 14Z" fill="#f7b267"/><path d="M32 17 L30 9 L40 14Z" fill="#f9c6da"/><path d="M68 17 L70 9 L60 14Z" fill="#f9c6da"/><circle cx="41" cy="34" r="3.2" fill="#5b3a29"/><circle cx="59" cy="34" r="3.2" fill="#5b3a29"/><path d="M47 41 Q50 44 53 41" stroke="#c2187a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="34" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><circle cx="66" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><ellipse cx="36" cy="102" rx="9" ry="5" fill="#f7b267"/><ellipse cx="64" cy="102" rx="9" ry="5" fill="#f7b267"/>${o[0]?`<path d="M38 56 Q50 50 62 56 L70 92 Q50 100 30 92Z" fill="${o[0]}"/><path d="M38 56 Q50 64 62 56 L64 66 Q50 72 36 66Z" fill="rgba(255,255,255,.55)"/><circle cx="50" cy="80" r="4" fill="#fff" opacity=".8"/>`:''}</svg></span>${o[1]?`<span class="acc">${o[1]}</span>`:''}`}
 function catSay(t){const s=$('catSay');if(s)s.textContent=t}
 function hearts(el){const r=el.getBoundingClientRect();for(let k=0;k<6;k++){const s=document.createElement('div');s.className='heart';s.textContent=['💗','💕','🌸'][k%3];
   s.style.cssText=`left:${r.left+r.width/2+(Math.random()-.5)*60}px;top:${r.top}px;font-size:${15+Math.random()*13}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),1150)}}
