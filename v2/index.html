@@ -190,9 +190,10 @@ function layoutItems(items,rnd){
   if(bed&&ward){ward.x=Math.min(92,bed.x+16);ward.y=bed.y}
   const hostsAll=[...floor].sort((a,b)=>a.x-b.x);
   surf.forEach((it,i)=>{
-    if(hostsAll.length){const host=hostsAll[Math.floor(i/hostsAll.length)%2? hostsAll.length-1-(i%hostsAll.length): i%hostsAll.length];
+    if(hostsAll.length){const host=hostsAll[i%hostsAll.length];
       const layer=Math.floor(i/hostsAll.length);
-      it.x=host.x+(layer? (i%2?6:-6):0);it.y=host.y-19-layer*13}
+      const gap=hostsAll.length>1?hostsAll[1].x-hostsAll[0].x:20;
+      it.x=host.x+(layer?gap/2:0);it.y=host.y-19-layer*14}
     else{it.x=(i+.5)/Math.max(surf.length,1)*80+10;it.y=46}});
   items.forEach(it=>{it.x=Math.max(9,Math.min(91,it.x));it.y=Math.max(13,Math.min(86,it.y))});
 }
