@@ -222,7 +222,7 @@ function renderRoom(theme){
   const paw=document.createElement('button');paw.id='paw';paw.textContent='🐾';
   paw.style.left=(8+Math.random()*80)+'%';paw.style.top=(12+Math.random()*66)+'%';
   paw.onclick=()=>{paw.remove();timeLeft+=10;updateHud();toast('🐾 找到猫爪印！+10 秒');catSay('被你发现啦！🐱');beep(1250,.2,'triangle',.06)};room.appendChild(paw);
-  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face" id="catFace"></span>';drawCat();room.appendChild(cat);
+  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face" id="catFace"></span>';room.appendChild(cat);drawCat();
 }
 function renderTray(){
   const box=$('items');box.innerHTML='';
