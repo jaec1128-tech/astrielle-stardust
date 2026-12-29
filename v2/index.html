@@ -69,8 +69,8 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 @keyframes fall{to{transform:translateY(105vh) rotate(560deg);opacity:.9}}
 #cat{position:absolute;right:10px;bottom:8px;z-index:5;text-align:center;pointer-events:none}
 #cat .face{position:relative;width:86px;height:96px;margin:0 auto;animation:bob 2.2s ease-in-out infinite;display:block}
-#cat .body{position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-size:72px;line-height:1;filter:drop-shadow(0 6px 8px rgba(219,112,147,.35))}
-#cat .wear{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:44px;line-height:1}
+#cat .body{position:absolute;left:50%;bottom:0;transform:translateX(-50%);line-height:0}
+#cat .wear{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:46px;line-height:1}
 #cat .acc{position:absolute;left:50%;top:-6px;transform:translateX(-38%);font-size:30px;line-height:1}
 @keyframes bob{50%{transform:translateY(-6px) rotate(-3deg)}}
 #cat .say{background:#fff;color:#a14d6d;font-size:12px;font-weight:700;border-radius:14px;padding:5px 9px;box-shadow:0 4px 12px rgba(0,0,0,.15);max-width:130px}
@@ -273,7 +273,7 @@ function comboHit(){
   $('lvSub').textContent=`🪙 ${save.coins} · 温馨度 ${Math.round(placed/items.length*100)}%`;
 }
 function drawCat(){const f=$('catFace');if(!f)return;const o=OUTFITS[save.outfit%OUTFITS.length];
-  f.innerHTML=`<span class="body">🐈</span>${o[0]?`<span class="wear">${o[0]}</span>`:''}${o[1]?`<span class="acc">${o[1]}</span>`:''}`}
+  f.innerHTML=`<span class="body"><svg viewBox="0 0 100 110" width="84" height="92"><ellipse cx="50" cy="102" rx="30" ry="6" fill="rgba(219,112,147,.25)"/><path d="M78 88 Q98 82 94 58 Q92 44 82 46 Q90 66 72 76Z" fill="#f4a259"/><ellipse cx="50" cy="76" rx="27" ry="28" fill="#f7b267"/><ellipse cx="50" cy="82" rx="16" ry="19" fill="#fff1e0"/><circle cx="50" cy="34" r="24" fill="#f7b267"/><path d="M30 20 L26 4 L44 14Z" fill="#f7b267"/><path d="M70 20 L74 4 L56 14Z" fill="#f7b267"/><path d="M32 17 L30 9 L40 14Z" fill="#f9c6da"/><path d="M68 17 L70 9 L60 14Z" fill="#f9c6da"/><circle cx="41" cy="34" r="3.2" fill="#5b3a29"/><circle cx="59" cy="34" r="3.2" fill="#5b3a29"/><path d="M47 41 Q50 44 53 41" stroke="#c2187a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="34" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><circle cx="66" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><ellipse cx="36" cy="102" rx="9" ry="5" fill="#f7b267"/><ellipse cx="64" cy="102" rx="9" ry="5" fill="#f7b267"/></svg></span>${o[0]?`<span class="wear">${o[0]}</span>`:''}${o[1]?`<span class="acc">${o[1]}</span>`:''}`}
 function catSay(t){const s=$('catSay');if(s)s.textContent=t}
 function hearts(el){const r=el.getBoundingClientRect();for(let k=0;k<6;k++){const s=document.createElement('div');s.className='heart';s.textContent=['💗','💕','🌸'][k%3];
   s.style.cssText=`left:${r.left+r.width/2+(Math.random()-.5)*60}px;top:${r.top}px;font-size:${15+Math.random()*13}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),1150)}}
