@@ -169,7 +169,7 @@ const THEMES=[
 ["天上云间国","☁️","#e0f2fe","#38bdf8"],["扉页时光","📖","#f5ead9","#92703f"],["市井烟火","🏮","#ffedd5","#c2410c"],["窗边听雨","☔","#e2e8f0","#64748b"],["旧时回忆","📻","#efe3cf","#8a6d3b"],
 ["童话下午茶","🫖","#fce7f3","#be5a83"],["重山小院","⛰️","#e7f5e9","#3f7d4e"],["山间温泉","♨️","#e0f2f1","#2f7f7a"],["林中游记","🦉","#eaf5e0","#557c3e"],["荒岛聚落","🥥","#fef3c7","#b45309"],
 ["秋日小集","🍂","#fdebd3","#9a5b1e"],["小荷画景","🪷","#e6f7ee","#2f8f6e"],["阿喵杂货铺","🧺","#fff0d6","#a8713a"],["闪耀美甲店","💅","#ffe4f1","#c2187a"],["水世界","🐠","#cffafe","#0e7490"]];
-const POOL=[["沙发","🛋️"],["床","🛏️"],["桌子","🪑"],["椅子","💺"],["台灯","💡"],["绿植","🪴"],["书架","📚"],["电视","📺"],["地毯","🧶"],["挂画","🖼️"],["冰箱","🧊"],["浴缸","🛁"],["衣柜","🚪"],["镜子","🪞"],["钟表","🕰️"],["玩偶","🧸"],["猫窝","🐱"],["鱼缸","🐠"],["钢琴","🎹"],["吉他","🎸"],["茶具","🫖"],["花瓶","🏺"],["蜡烛","🕯️"],["窗帘","🪟"],["空调","❄️"],["洗衣机","🧺"],["烤箱","🍞"],["咖啡机","☕"],["行李箱","🧳"],["滑板","🛹"],["帐篷","⛺"],["望远镜","🔭"],["地球仪","🌍"],["棋盘","♟️"],["画架","🎨"],["缝纫机","🧵"],["自行车","🚲"],["花束","💐"],["蛋糕","🎂"],["礼物","🎁"]];
+const POOL=[["沙发","🛋️"],["床","🛏️"],["桌子","🪑"],["椅子","💺"],["台灯","💡"],["绿植","🪴"],["书架","📚"],["电视","📺"],["地毯","🧶"],["挂画","🖼️"],["冰箱","🧊"],["浴缸","🛁"],["衣柜","🚪"],["镜子","🪞"],["钟表","🕰️"],["玩偶","🧸"],["猫窝","🐱"],["鱼缸","🐠"],["钢琴","🎹"],["吉他","🎸"],["茶具","🫖"],["花瓶","🏺"],["蜡烛","🕯️"],["窗帘","🪟"],["空调","❄️"],["洗衣机","🧺"],["烤箱","🍞"],["咖啡机","☕"],["行李箱","🧳"],["滑板","🛹"],["帐篷","⛺"],["望远镜","🔭"],["地球仪","🌍"],["棋盘","♟️"],["画架","🎨"],["缝纫机","🧵"],["自行车","🚲"],["花束","💐"],["梳妆台","💄"],["蛋糕","🎂"],["礼物","🎁"]];
 let save=JSON.parse(localStorage.getItem('stardust-home')||'{"unlocked":1,"stars":{},"sound":true}');save.coins=save.coins||0;save.outfit=save.outfit||0;
 function persist(){localStorage.setItem('stardust-home',JSON.stringify(save))}
 let level=1,items=[],placed=0,timeLeft=300,timerId=null,hints=1,playing=false,audio=null,combo=0,lastPlace=0;
@@ -178,6 +178,21 @@ function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearT
 function closeOv(id){$(id).classList.remove('show')}
 function seeded(n){let s=n*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
 function levelConfig(n){const count=Math.min(6+Math.floor((n-1)*.42),28);return{count,time:150+count*9,locked:n>=4?Math.min(2+Math.floor(n/12),6):0}}
+const ZONE={挂画:'wall',钟表:'wall',空调:'wall',窗帘:'wall',镜子:'surface',花瓶:'surface',绿植:'surface',台灯:'surface',茶具:'surface',蜡烛:'surface',蛋糕:'surface',礼物:'surface',玩偶:'surface',地球仪:'surface',咖啡机:'surface',烤箱:'surface'};
+const HOST={花瓶:['桌子','梳妆台','书架'],绿植:['桌子','书架','梳妆台'],镜子:['梳妆台','桌子'],台灯:['床','桌子','梳妆台'],茶具:['桌子'],蛋糕:['桌子'],礼物:['桌子','地毯'],玩偶:['床','沙发'],地球仪:['书架','桌子'],咖啡机:['桌子','冰箱'],烤箱:['桌子'],蜡烁:['桌子']};
+function layoutItems(items,rnd){
+  const wall=items.filter(i=>ZONE[i.name]==='wall'),surf=items.filter(i=>ZONE[i.name]==='surface'),
+        floor=items.filter(i=>!ZONE[i.name]);
+  const spread=(arr,y)=>arr.forEach((it,i)=>{it.x=(i+.5)/Math.max(arr.length,1)*84+8+(rnd()*3-1.5);it.y=y+(rnd()*3-1.5)});
+  spread(wall,20);spread(floor,74);
+  // wardrobe next to bed, TV facing sofa-ish: nudge pairs together
+  const bed=items.find(i=>i.name==='床'),ward=items.find(i=>i.name==='衣柜');
+  if(bed&&ward){ward.x=Math.min(92,bed.x+16);ward.y=bed.y}
+  surf.forEach((it,i)=>{const hosts=(HOST[it.name]||['桌子']).map(n=>items.find(o=>o.name===n)).filter(Boolean);
+    if(hosts.length){const host=hosts[0];it.x=host.x+(i%2?7:-7);it.y=host.y-17}
+    else{it.x=(i+.5)/Math.max(surf.length,1)*80+10;it.y=46}});
+  items.forEach(it=>{it.x=Math.max(9,Math.min(91,it.x));it.y=Math.max(13,Math.min(86,it.y))});
+}
 function startLevel(n){
   level=n;const theme=THEMES[(n-1)%THEMES.length],cfg=levelConfig(n),rnd=seeded(n);
   placed=0;hints=n===1?3:1;timeLeft=cfg.time;playing=true;
@@ -185,9 +200,8 @@ function startLevel(n){
   $('hintN').textContent='×'+hints;
   const pool=[...POOL].sort(()=>rnd()-.5).slice(0,cfg.count);
   // grid positions inside room, jittered; later levels two rows denser
-  const cols=cfg.count<=8?3:cfg.count<=14?4:5,rows=Math.ceil(cfg.count/cols);
-  items=pool.map((p,i)=>{const col=i%cols,row=Math.floor(i/cols);
-    return{name:p[0],emoji:p[1],x:(col+.5)/cols*100+(rnd()*4-2),y:16+(row+.5)/rows*76+(rnd()*3-1.5),done:false,locked:false,need:null}});
+  items=pool.map(p=>({name:p[0],emoji:p[1],x:50,y:50,done:false,locked:false,need:null}));
+  layoutItems(items,rnd);
   // order constraints: some items unlock after another placed
   for(let k=0;k<cfg.locked;k++){const idx=items.length-1-k;if(idx>2){items[idx].locked=true;items[idx].need=items[Math.floor(rnd()*3)].name}}
   items.forEach((it,i)=>{if(n>=2&&i%3===2&&!it.locked)it.box=true});
