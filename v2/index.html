@@ -68,7 +68,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#fff;border:1px solid rgba(244,164,196,.8);color:#c2187a;box-shadow:0 8px 24px rgba(219,112,147,.3);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .25s;z-index:90;pointer-events:none;white-space:nowrap}
 .confetti{position:fixed;z-index:85;pointer-events:none;font-size:20px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(560deg);opacity:.9}}
-#cat{position:absolute;right:10px;bottom:8px;z-index:40;text-align:center;cursor:grab;touch-action:none}
+#cat{position:absolute;right:10px;bottom:8px;z-index:40;text-align:center;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #cat .face{position:relative;width:86px;height:96px;margin:0 auto;animation:bob 2.2s ease-in-out infinite;display:block}
 #cat .body{position:absolute;left:50%;bottom:0;transform:translateX(-50%);line-height:0}
 #cat .wear{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:46px;line-height:1}
@@ -338,12 +338,17 @@ function drawCat(){const f=$('catFace');if(!f)return;const o=OUTFITS[save.outfit
   <rect x="38" y="106" width="9" height="14" rx="4" fill="#ffe3d3"/><rect x="53" y="106" width="9" height="14" rx="4" fill="#ffe3d3"/>
   <ellipse cx="42" cy="122" rx="8" ry="4" fill="#c2187a"/><ellipse cx="58" cy="122" rx="8" ry="4" fill="#c2187a"/></svg>${o[1]?`<span style="position:absolute;top:-6px;right:2px;font-size:22px">${o[1]}</span>`:''}`}
 function makeCatDraggable(cat,room){
-  cat.addEventListener('pointerdown',e=>{e.preventDefault();const r=room.getBoundingClientRect();
-    const move=ev=>{cat.style.right='auto';cat.style.bottom='auto';
-      cat.style.left=Math.max(0,Math.min(r.width-90,ev.clientX-r.left-45))+'px';
-      cat.style.top=Math.max(0,Math.min(r.height-130,ev.clientY-r.top-60))+'px'};
-    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);catSay('我站这里给你加油！💕')};
-    addEventListener('pointermove',move);addEventListener('pointerup',up)});
+  cat.style.padding='18px';cat.style.margin='-18px';
+  cat.addEventListener('pointerdown',e=>{e.preventDefault();cat.setPointerCapture(e.pointerId);
+    const r=room.getBoundingClientRect(),cr=cat.getBoundingClientRect();
+    const dx=e.clientX-cr.left,dy=e.clientY-cr.top;let moved=false;
+    cat.style.transition='none';cat.style.zIndex=60;
+    const move=ev=>{moved=true;cat.style.right='auto';cat.style.bottom='auto';
+      cat.style.left=Math.max(-10,Math.min(r.width-cr.width+10,ev.clientX-r.left-dx))+'px';
+      cat.style.top=Math.max(-10,Math.min(r.height-cr.height+10,ev.clientY-r.top-dy))+'px'};
+    const up=()=>{cat.removeEventListener('pointermove',move);cat.removeEventListener('pointerup',up);
+      cat.style.transition='';if(moved)catSay('我站这里给你加油！💕')};
+    cat.addEventListener('pointermove',move);cat.addEventListener('pointerup',up)});
 }
 function catSay(t){const s=$('catSay');if(s)s.textContent=t}
 function hearts(el){const r=el.getBoundingClientRect();for(let k=0;k<6;k++){const s=document.createElement('div');s.className='heart';s.textContent=['💗','💕','🌸'][k%3];
