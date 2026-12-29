@@ -86,9 +86,16 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #paw{position:absolute;z-index:4;font-size:22px;cursor:pointer;background:none;border:none;opacity:.85}
 .decorOpt{width:92px;height:92px;border-radius:20px;border:2px solid #f9c6da;cursor:pointer;color:#7a3b52;font-weight:800;font-size:14px}
 .stars{font-size:40px;letter-spacing:8px;margin:8px 0}
+#loading{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff1f6,#ffe4ec);color:#a14d6d}
+#loading.show{display:flex}
+#loading .house{font-size:64px;animation:bounce 1s infinite alternate}
+#loading .bar{width:200px;height:12px;border-radius:99px;background:#fff;overflow:hidden;margin:16px 0 8px}
+#loading .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f9a8c9,#f472b6);transition:width .9s}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-14px)}}
+#suitcase{font-size:44px;background:none;border:none;cursor:pointer;animation:bounce .8s infinite alternate}
 </style>
 </head>
-<body>
+<body><div id="loading"><div class="house">🏠</div><div id="loadTxt" style="font-weight:700">正在布置小屋…</div><div class="bar"><i id="loadBar"></i></div><div style="font-size:13px">小满的行李箱装满了宝贝 🧳</div></div>
 <div id="app">
   <header>
     <button class="iconbtn" id="menuBtn">☰</button>
@@ -111,7 +118,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
   <div style="font-size:52px">🐱🎀</div>
   <h1>奶油小窝</h1>
   <p>和猫猫一起，把空屋子装成奶油味的梦想小窝 🧁<br>法式奶油风小窝，连摆有奖励，赚金币给猫猫换装！</p>
-  <p style="font-size:14px">玩法超简单：<b>按住底部家具 → 拖到虚线框上 → 松手</b><br>全部摆好就过关，一共 60 间屋子，装完还能收集猫猫贴纸。</p>
+  <p style="font-size:14px">玩法超简单：<b>按住底部家具 → 拖到虚线框上 → 松手</b><br>全部摆好就过关，一共 150 间屋子，装完还能收集贴纸。</p>
   <button class="bigbtn" id="playBtn">开始装扮 💕</button>
   <button class="ghostbtn" id="levelsBtn">选择关卡</button><button class="ghostbtn" id="giftBtn">🎁 每日礼包</button>
 </div></div>
@@ -173,12 +180,12 @@ const THEMES=[
 const POOL=[["沙发","🛋️"],["床","🛏️"],["桌子","🪑"],["椅子","💺"],["台灯","💡"],["绿植","🪴"],["书架","📚"],["电视","📺"],["地毯","🧶"],["挂画","🖼️"],["冰箱","🧊"],["浴缸","🛁"],["衣柜","🚪"],["镜子","🪞"],["钟表","🕰️"],["玩偶","🧸"],["猫窝","🐱"],["鱼缸","🐠"],["钢琴","🎹"],["吉他","🎸"],["茶具","🫖"],["花瓶","🏺"],["蜡烛","🕯️"],["窗帘","🪟"],["空调","❄️"],["洗衣机","🧺"],["烤箱","🍞"],["咖啡机","☕"],["行李箱","🧳"],["滑板","🛹"],["帐篷","⛺"],["望远镜","🔭"],["地球仪","🌍"],["棋盘","♟️"],["画架","🎨"],["缝纫机","🧵"],["自行车","🚲"],["花束","💐"],["梳妆台","💄"],["蛋糕","🎂"],["礼物","🎁"]];
 let save=JSON.parse(localStorage.getItem('stardust-home')||'{"unlocked":1,"stars":{},"sound":true}');save.coins=save.coins||0;save.outfit=save.outfit||0;
 function persist(){localStorage.setItem('stardust-home',JSON.stringify(save))}
-let level=1,items=[],placed=0,timeLeft=300,timerId=null,hints=1,playing=false,audio=null,combo=0,lastPlace=0;
+let level=1,items=[],placed=0,revealed=3,timeLeft=300,timerId=null,hints=1,playing=false,audio=null,combo=0,lastPlace=0;
 function beep(f,d=.12,type='sine',v=.05){if(!save.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1500)}
 function closeOv(id){$(id).classList.remove('show')}
 function seeded(n){let s=n*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
-function levelConfig(n){const count=Math.min(6+Math.floor((n-1)*.42),28);return{count,time:150+count*9,locked:n>=4?Math.min(2+Math.floor(n/12),6):0}}
+function levelConfig(n){const count=Math.min(6+Math.floor((n-1)*.3),30);return{count,time:150+count*9,locked:n>=4?Math.min(2+Math.floor(n/12),6):0}}
 const ZONE={挂画:'wall',钟表:'wall',空调:'wall',窗帘:'wall',镜子:'surface',花瓶:'surface',绿植:'surface',台灯:'surface',茶具:'surface',蜡烛:'surface',蛋糕:'surface',礼物:'surface',玩偶:'surface',地球仪:'surface',咖啡机:'surface',烤箱:'surface',鱼缸:'surface',缝纫机:'surface',画架:'floor'};
 const HOST={花瓶:['桌子','梳妆台','书架'],绿植:['桌子','书架','梳妆台'],镜子:['梳妆台','桌子'],台灯:['床','桌子','梳妆台'],茶具:['桌子'],蛋糕:['桌子'],礼物:['桌子','地毯'],玩偶:['床','沙发'],地球仪:['书架','桌子'],咖啡机:['桌子','冰箱'],烤箱:['桌子'],鱼缸:['桌子','书架'],缝纫机:['桌子'],蜡烁:['桌子']};
 function layoutItems(items,rnd){
@@ -198,9 +205,13 @@ function layoutItems(items,rnd){
     else{it.x=(i+.5)/Math.max(surf.length,1)*80+10;it.y=46}});
   items.forEach(it=>{it.x=Math.max(9,Math.min(91,it.x));it.y=Math.max(13,Math.min(86,it.y))});
 }
-function startLevel(n){
+function showLoading(txt,cb){const L=$('loading');$('loadTxt').textContent=txt;L.classList.add('show');
+  const bar=$('loadBar');bar.style.width='0';requestAnimationFrame(()=>bar.style.width='100%');
+  setTimeout(()=>{L.classList.remove('show');cb&&cb()},1050)}
+function startLevel(n){showLoading(n===1?'正在打开小满的行李箱…':'前往第 '+n+' 间小屋…',()=>startLevelReal(n))}
+function startLevelReal(n){
   level=n;const theme=THEMES[(n-1)%THEMES.length],cfg=levelConfig(n),rnd=seeded(n);
-  placed=0;hints=n===1?3:1;timeLeft=cfg.time;playing=true;
+  placed=0;revealed=Math.min(3,cfg.count);hints=n===1?3:1;timeLeft=cfg.time;playing=true;
   $('lvName').textContent=`第 ${n} 关 · ${theme[0]}`;$('lvSub').textContent=theme[1]+' 把家具拖到虚线框上';
   $('hintN').textContent='×'+hints;
   let pool=[...POOL].sort(()=>rnd()-.5).slice(0,cfg.count);
@@ -246,11 +257,17 @@ function renderRoom(theme){
   const paw=document.createElement('button');paw.id='paw';paw.textContent='🐾';
   paw.style.left=(8+Math.random()*80)+'%';paw.style.top=(12+Math.random()*66)+'%';
   paw.onclick=()=>{paw.remove();timeLeft+=10;updateHud();toast('🐾 找到猫爪印！+10 秒');catSay('被你发现啦！🐱');beep(1250,.2,'triangle',.06)};room.appendChild(paw);
-  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face" id="catFace"></span>';room.appendChild(cat);drawCat();makeCatDraggable(cat,room);
+  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">我是小满，一起装小屋吧！💕</span><span class="face" id="catFace"></span>';room.appendChild(cat);drawCat();makeCatDraggable(cat,room);
 }
 function renderTray(){
   const box=$('items');box.innerHTML='';
-  items.forEach((it,i)=>{if(it.done)return;const d=document.createElement('div');
+  const hidden=items.filter((it,i)=>!it.done&&i>=revealed).length;
+  if(hidden>0){const s=document.createElement('button');s.id='suitcase';s.textContent='🧳';
+    s.title='点行李箱拿家具';
+    s.onclick=()=>{revealed++;beep(880,.15,'triangle',.06);catSay('行李箱里还有宝贝！✨');renderTray()};
+    const w=document.createElement('div');w.className='item';w.appendChild(s);
+    const n=document.createElement('div');n.className='n';n.textContent='点我拿家具 ×'+hidden;w.appendChild(n);box.appendChild(w)}
+  items.forEach((it,i)=>{if(it.done||i>=revealed)return;const d=document.createElement('div');
     d.className='item'+(it.locked?' locked':'');d.dataset.i=i;
     d.innerHTML=`<div class="e">${it.locked?'🔒':it.box?'🎁':icon(it,34)}</div><div class="n">${it.locked?'先放'+it.need:it.box?'点我拆箱':it.name}</div>`;
     d.addEventListener('pointerdown',e=>beginDrag(e,i,d));box.appendChild(d)});
@@ -305,14 +322,27 @@ function comboHit(){
   if(left===3)catSay('就差 3 件啦，加油！🐱');if(left===1)catSay('最后一件！冲鸭！💕');
   $('lvSub').textContent=`🪙 ${save.coins} · 温馨度 ${Math.round(placed/items.length*100)}%`;
 }
-function drawCat(){const f=$('catFace');if(!f)return;const o=OUTFITS[save.outfit%OUTFITS.length];
-  f.innerHTML=`<span class="body"><svg viewBox="0 0 100 110" width="84" height="92"><ellipse cx="50" cy="102" rx="30" ry="6" fill="rgba(219,112,147,.25)"/><path d="M78 88 Q98 82 94 58 Q92 44 82 46 Q90 66 72 76Z" fill="#f4a259"/><ellipse cx="50" cy="76" rx="27" ry="28" fill="#f7b267"/><ellipse cx="50" cy="82" rx="16" ry="19" fill="#fff1e0"/><circle cx="50" cy="34" r="24" fill="#f7b267"/><path d="M30 20 L26 4 L44 14Z" fill="#f7b267"/><path d="M70 20 L74 4 L56 14Z" fill="#f7b267"/><path d="M32 17 L30 9 L40 14Z" fill="#f9c6da"/><path d="M68 17 L70 9 L60 14Z" fill="#f9c6da"/><circle cx="41" cy="34" r="3.2" fill="#5b3a29"/><circle cx="59" cy="34" r="3.2" fill="#5b3a29"/><path d="M47 41 Q50 44 53 41" stroke="#c2187a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="34" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><circle cx="66" cy="41" r="4.5" fill="#f9a8c9" opacity=".8"/><ellipse cx="36" cy="102" rx="9" ry="5" fill="#f7b267"/><ellipse cx="64" cy="102" rx="9" ry="5" fill="#f7b267"/>${o[0]?`<path d="M38 56 Q50 50 62 56 L70 92 Q50 100 30 92Z" fill="${o[0]}"/><path d="M38 56 Q50 64 62 56 L64 66 Q50 72 36 66Z" fill="rgba(255,255,255,.55)"/><circle cx="50" cy="80" r="4" fill="#fff" opacity=".8"/>`:''}</svg></span>${o[1]?`<span class="acc">${o[1]}</span>`:''}`}
+function drawCat(){const f=$('catFace');if(!f)return;
+  f.innerHTML=`<svg viewBox="0 0 100 130" width="78" height="102"><ellipse cx="50" cy="124" rx="26" ry="5" fill="rgba(219,112,147,.25)"/>
+  <path d="M28 34 Q20 78 30 92 L70 92 Q80 78 72 34 Q50 16 28 34Z" fill="#7c4a2d"/>
+  <circle cx="50" cy="40" r="21" fill="#ffe3d3"/>
+  <path d="M29 40 Q30 14 50 14 Q70 14 71 40 Q62 26 50 27 Q38 26 29 40Z" fill="#7c4a2d"/>
+  <circle cx="50" cy="15" r="7" fill="#f472b6"/><circle cx="42" cy="42" r="3" fill="#5b3a29"/><circle cx="58" cy="42" r="3" fill="#5b3a29"/>
+  <path d="M45 50 Q50 55 55 50" stroke="#c2187a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <circle cx="36" cy="49" r="4.5" fill="#f9a8c9" opacity=".85"/><circle cx="64" cy="49" r="4.5" fill="#f9a8c9" opacity=".85"/>
+  <path d="M36 66 Q50 60 64 66 L72 104 Q50 112 28 104Z" fill="#f9a8d4"/>
+  <path d="M36 66 Q50 74 64 66 L66 78 Q50 84 34 78Z" fill="#fff"/>
+  <path d="M36 70 Q20 62 16 46" stroke="#ffe3d3" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <path d="M64 70 Q80 62 84 46" stroke="#ffe3d3" stroke-width="9" fill="none" stroke-linecap="round"/>
+  <circle cx="16" cy="44" r="6" fill="#ffe3d3"/><circle cx="84" cy="44" r="6" fill="#ffe3d3"/>
+  <rect x="38" y="106" width="9" height="14" rx="4" fill="#ffe3d3"/><rect x="53" y="106" width="9" height="14" rx="4" fill="#ffe3d3"/>
+  <ellipse cx="42" cy="122" rx="8" ry="4" fill="#c2187a"/><ellipse cx="58" cy="122" rx="8" ry="4" fill="#c2187a"/></svg>`}
 function makeCatDraggable(cat,room){
   cat.addEventListener('pointerdown',e=>{e.preventDefault();const r=room.getBoundingClientRect();
     const move=ev=>{cat.style.right='auto';cat.style.bottom='auto';
       cat.style.left=Math.max(0,Math.min(r.width-90,ev.clientX-r.left-45))+'px';
       cat.style.top=Math.max(0,Math.min(r.height-130,ev.clientY-r.top-60))+'px'};
-    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);catSay('这里视野好！🐱')};
+    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);catSay('我站这里给你加油！💕')};
     addEventListener('pointermove',move);addEventListener('pointerup',up)});
 }
 function catSay(t){const s=$('catSay');if(s)s.textContent=t}
@@ -348,8 +378,8 @@ function win(){
   playing=false;clearInterval(timerId);
   const cfg=levelConfig(level),ratio=timeLeft/cfg.time,stars=ratio>.45?3:ratio>.2?2:1;
   save.stars[level]=Math.max(save.stars[level]||0,stars);
-  save.unlocked=Math.max(save.unlocked,Math.min(level+1,60));persist();
-  $('winTitle').textContent=level>=60?'全部装完啦！🏆':'装好啦！';
+  save.unlocked=Math.max(save.unlocked,Math.min(level+1,150));persist();
+  $('winTitle').textContent=level>=150?'全部装完啦！🏆':'装好啦！';
   $('winStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
   $('winStars').style.color='#fde68a';
   save.coins+=50+stars*30;persist();$('winText').innerHTML=`第 ${level} 关「${THEMES[(level-1)%60][0]}」完成 🐱 猫猫贴纸 +1（已收集 ${Object.keys(save.stars).length} 张）<br>剩余时间 ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} · ${items.length} 件家具全部归位<br>🪙 金币 +${50+stars*30}（共 ${save.coins}）`;
