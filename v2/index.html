@@ -86,7 +86,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #paw{position:absolute;z-index:4;font-size:22px;cursor:pointer;background:none;border:none;opacity:.85}
 .decorOpt{width:92px;height:92px;border-radius:20px;border:2px solid #f9c6da;cursor:pointer;color:#7a3b52;font-weight:800;font-size:14px}
 .stars{font-size:40px;letter-spacing:8px;margin:8px 0}
-#loading{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff1f6,#ffe4ec);color:#a14d6d}
+#loading{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;background:#c65b4e radial-gradient(circle,rgba(255,255,255,.35) 2px,transparent 3px);background-size:64px 64px;color:#fff}
 #loading.show{display:flex}
 #loading .house{font-size:64px;animation:bounce 1s infinite alternate}
 #loading .bar{width:200px;height:12px;border-radius:99px;background:#fff;overflow:hidden;margin:16px 0 8px}
@@ -95,7 +95,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #suitcase{font-size:44px;background:none;border:none;cursor:pointer;animation:bounce .8s infinite alternate}
 </style>
 </head>
-<body><div id="loading"><div class="house">🏠</div><div id="loadTxt" style="font-weight:700">正在布置小屋…</div><div class="bar"><i id="loadBar"></i></div><div style="font-size:13px">小满的行李箱装满了宝贝 🧳</div></div>
+<body><div id="loading"><div class="house">☕</div><div id="loadTxt" style="font-weight:700">正在布置小屋…</div><div class="bar"><i id="loadBar"></i></div><div style="font-size:13px">布置房间中，请耐心等待…</div></div>
 <div id="app">
   <header>
     <button class="iconbtn" id="menuBtn">☰</button>
@@ -108,7 +108,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
   <div id="tools">
     <button class="tool" id="hintBtn">💡 提示 <span id="hintN"></span></button>
     <button class="tool" id="soundBtn">🔊 音效</button>
-    <button class="tool" id="restartBtn">↻ 重开</button><button class="tool" id="outfitBtn">🎀 猫猫换装</button>
+    <button class="tool" id="restartBtn">↻ 重开</button><button class="tool" id="outfitBtn">🎀 小满换装</button>
   </div>
   <div id="tray"><div id="trayTip">👇 按住家具，拖到房间里发光的虚线框上</div><div id="items"></div></div>
 </div>
@@ -322,7 +322,7 @@ function comboHit(){
   if(left===3)catSay('就差 3 件啦，加油！🐱');if(left===1)catSay('最后一件！冲鸭！💕');
   $('lvSub').textContent=`🪙 ${save.coins} · 温馨度 ${Math.round(placed/items.length*100)}%`;
 }
-function drawCat(){const f=$('catFace');if(!f)return;
+function drawCat(){const f=$('catFace');if(!f)return;const o=OUTFITS[save.outfit%OUTFITS.length];const dress=o[0]||'#f9a8d4';
   f.innerHTML=`<svg viewBox="0 0 100 130" width="78" height="102"><ellipse cx="50" cy="124" rx="26" ry="5" fill="rgba(219,112,147,.25)"/>
   <path d="M28 34 Q20 78 30 92 L70 92 Q80 78 72 34 Q50 16 28 34Z" fill="#7c4a2d"/>
   <circle cx="50" cy="40" r="21" fill="#ffe3d3"/>
@@ -330,13 +330,13 @@ function drawCat(){const f=$('catFace');if(!f)return;
   <circle cx="50" cy="15" r="7" fill="#f472b6"/><circle cx="42" cy="42" r="3" fill="#5b3a29"/><circle cx="58" cy="42" r="3" fill="#5b3a29"/>
   <path d="M45 50 Q50 55 55 50" stroke="#c2187a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
   <circle cx="36" cy="49" r="4.5" fill="#f9a8c9" opacity=".85"/><circle cx="64" cy="49" r="4.5" fill="#f9a8c9" opacity=".85"/>
-  <path d="M36 66 Q50 60 64 66 L72 104 Q50 112 28 104Z" fill="#f9a8d4"/>
+  <path d="M36 66 Q50 60 64 66 L72 104 Q50 112 28 104Z" fill="${dress}"/>
   <path d="M36 66 Q50 74 64 66 L66 78 Q50 84 34 78Z" fill="#fff"/>
   <path d="M36 70 Q20 62 16 46" stroke="#ffe3d3" stroke-width="9" fill="none" stroke-linecap="round"/>
   <path d="M64 70 Q80 62 84 46" stroke="#ffe3d3" stroke-width="9" fill="none" stroke-linecap="round"/>
   <circle cx="16" cy="44" r="6" fill="#ffe3d3"/><circle cx="84" cy="44" r="6" fill="#ffe3d3"/>
   <rect x="38" y="106" width="9" height="14" rx="4" fill="#ffe3d3"/><rect x="53" y="106" width="9" height="14" rx="4" fill="#ffe3d3"/>
-  <ellipse cx="42" cy="122" rx="8" ry="4" fill="#c2187a"/><ellipse cx="58" cy="122" rx="8" ry="4" fill="#c2187a"/></svg>`}
+  <ellipse cx="42" cy="122" rx="8" ry="4" fill="#c2187a"/><ellipse cx="58" cy="122" rx="8" ry="4" fill="#c2187a"/></svg>${o[1]?`<span style="position:absolute;top:-6px;right:2px;font-size:22px">${o[1]}</span>`:''}`}
 function makeCatDraggable(cat,room){
   cat.addEventListener('pointerdown',e=>{e.preventDefault();const r=room.getBoundingClientRect();
     const move=ev=>{cat.style.right='auto';cat.style.bottom='auto';
