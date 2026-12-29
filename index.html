@@ -24,6 +24,8 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 .wall{position:absolute;left:0;right:0;top:0;height:62%}
 .floor{position:absolute;left:0;right:0;bottom:0;height:42%;transform:skewY(-2deg);transform-origin:left bottom}
 .baseboard{position:absolute;left:0;right:0;top:60%;height:6px;background:rgba(255,255,255,.35)}
+.arch{position:absolute;top:5%;left:50%;transform:translateX(-50%);width:46%;height:52%;border:3px solid rgba(212,175,55,.55);border-bottom:none;border-radius:999px 999px 0 0;pointer-events:none}
+.arch2{width:56%;height:58%;border-color:rgba(244,164,196,.5)}
 .window{position:absolute;top:7%;width:24%;height:34%;border-radius:14px;border:5px solid rgba(255,255,255,.75);background:linear-gradient(180deg,#bfe8ff,#fff3c9);overflow:hidden;box-shadow:0 8px 22px rgba(0,0,0,.25)}
 .window:before{content:"☁️   ☁️";position:absolute;inset:12% 8%;color:#fff;font-size:20px;letter-spacing:8px;line-height:2}
 .window:after{content:"🌸";position:absolute;right:8%;top:6%;font-size:22px}
@@ -95,7 +97,7 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
   <div id="tools">
     <button class="tool" id="hintBtn">💡 提示 <span id="hintN"></span></button>
     <button class="tool" id="soundBtn">🔊 音效</button>
-    <button class="tool" id="restartBtn">↻ 重开本关</button>
+    <button class="tool" id="restartBtn">↻ 重开</button><button class="tool" id="outfitBtn">🎀 猫猫换装</button>
   </div>
   <div id="tray"><div id="trayTip">👇 按住家具，拖到房间里发光的虚线框上</div><div id="items"></div></div>
 </div>
@@ -104,10 +106,10 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 <div class="overlay show" id="home"><div class="card">
   <div style="font-size:52px">🐱🎀</div>
   <h1>奶油小窝</h1>
-  <p>和猫猫一起，把空屋子装成奶油味的梦想小窝 🧁<br>每件家具都有 3 种款式，选你最喜欢的！</p>
+  <p>和猫猫一起，把空屋子装成奶油味的梦想小窝 🧁<br>法式奶油风小窝，连摆有奖励，赚金币给猫猫换装！</p>
   <p style="font-size:14px">玩法超简单：<b>按住底部家具 → 拖到虚线框上 → 松手</b><br>全部摆好就过关，一共 60 间屋子，装完还能收集猫猫贴纸。</p>
   <button class="bigbtn" id="playBtn">开始装扮 💕</button>
-  <button class="ghostbtn" id="levelsBtn">选择关卡</button>
+  <button class="ghostbtn" id="levelsBtn">选择关卡</button><button class="ghostbtn" id="giftBtn">🎁 每日礼包</button>
 </div></div>
 
 <div class="overlay" id="levelMap"><div class="card">
@@ -165,9 +167,9 @@ const THEMES=[
 ["童话下午茶","🫖","#fce7f3","#be5a83"],["重山小院","⛰️","#e7f5e9","#3f7d4e"],["山间温泉","♨️","#e0f2f1","#2f7f7a"],["林中游记","🦉","#eaf5e0","#557c3e"],["荒岛聚落","🥥","#fef3c7","#b45309"],
 ["秋日小集","🍂","#fdebd3","#9a5b1e"],["小荷画景","🪷","#e6f7ee","#2f8f6e"],["阿喵杂货铺","🧺","#fff0d6","#a8713a"],["闪耀美甲店","💅","#ffe4f1","#c2187a"],["水世界","🐠","#cffafe","#0e7490"]];
 const POOL=[["沙发","🛋️"],["床","🛏️"],["桌子","🪑"],["椅子","💺"],["台灯","💡"],["绿植","🪴"],["书架","📚"],["电视","📺"],["地毯","🧶"],["挂画","🖼️"],["冰箱","🧊"],["浴缸","🛁"],["衣柜","🚪"],["镜子","🪞"],["钟表","🕰️"],["玩偶","🧸"],["猫窝","🐱"],["鱼缸","🐠"],["钢琴","🎹"],["吉他","🎸"],["茶具","🫖"],["花瓶","🏺"],["蜡烛","🕯️"],["窗帘","🪟"],["空调","❄️"],["洗衣机","🧺"],["烤箱","🍞"],["咖啡机","☕"],["行李箱","🧳"],["滑板","🛹"],["帐篷","⛺"],["望远镜","🔭"],["地球仪","🌍"],["棋盘","♟️"],["画架","🎨"],["缝纫机","🧵"],["自行车","🚲"],["花束","💐"],["蛋糕","🎂"],["礼物","🎁"]];
-let save=JSON.parse(localStorage.getItem('stardust-home')||'{"unlocked":1,"stars":{},"sound":true}');
+let save=JSON.parse(localStorage.getItem('stardust-home')||'{"unlocked":1,"stars":{},"sound":true}');save.coins=save.coins||0;save.outfit=save.outfit||0;
 function persist(){localStorage.setItem('stardust-home',JSON.stringify(save))}
-let level=1,items=[],placed=0,timeLeft=300,timerId=null,hints=1,playing=false,audio=null;
+let level=1,items=[],placed=0,timeLeft=300,timerId=null,hints=1,playing=false,audio=null,combo=0,lastPlace=0;
 function beep(f,d=.12,type='sine',v=.05){if(!save.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1500)}
 function closeOv(id){$(id).classList.remove('show')}
@@ -186,7 +188,7 @@ function startLevel(n){
   // order constraints: some items unlock after another placed
   for(let k=0;k<cfg.locked;k++){const idx=items.length-1-k;if(idx>2){items[idx].locked=true;items[idx].need=items[Math.floor(rnd()*3)].name}}
   items.forEach((it,i)=>{if(n>=2&&i%3===2&&!it.locked)it.box=true});
-  renderRoom(theme);renderTray();updateHud();startTimer();pickDecor(theme);
+  renderRoom(theme);renderTray();updateHud();startTimer();
   if(n===1&&!save.tutorialDone)setTimeout(tutorial,500);
 }
 function pickDecor(theme){
@@ -202,9 +204,9 @@ function pickDecor(theme){
 }
 function renderRoom(theme){
   const room=$('room');
-  room.innerHTML=`<div class="wall" style="background:linear-gradient(180deg,${theme[2]},${theme[2]}dd)"></div>
-  <div class="floor" style="background:repeating-linear-gradient(90deg,${theme[3]} 0 46px,${theme[3]}dd 46px 92px)"></div>
-  <div class="baseboard"></div><div class="window" style="left:6%"></div><div class="window" style="right:6%;width:18%"></div>`;
+  room.innerHTML=`<div class="wall" style="background:linear-gradient(180deg,#fff6ea,#fdeeda)"></div>
+  <div class="floor" style="background:repeating-linear-gradient(90deg,#e3b98a 0 46px,#d9ab78 46px 92px)"></div>
+  <div class="arch"></div><div class="arch arch2"></div><div class="baseboard"></div><div class="window" style="left:6%"></div><div class="window" style="right:6%;width:18%"></div>`;
   const size=items.length<=8?76:items.length<=14?62:52;
   items.forEach((it,i)=>{const d=document.createElement('div');d.className='slot';d.id='slot'+i;
     d.style.cssText=`left:${it.x}%;top:${it.y}%;width:${size}px;height:${size+8}px`;
@@ -217,7 +219,7 @@ function renderRoom(theme){
   const paw=document.createElement('button');paw.id='paw';paw.textContent='🐾';
   paw.style.left=(8+Math.random()*80)+'%';paw.style.top=(12+Math.random()*66)+'%';
   paw.onclick=()=>{paw.remove();timeLeft+=10;updateHud();toast('🐾 找到猫爪印！+10 秒');catSay('被你发现啦！🐱');beep(1250,.2,'triangle',.06)};room.appendChild(paw);
-  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face">🐱</span>';room.appendChild(cat);
+  const cat=document.createElement('div');cat.id='cat';cat.innerHTML='<span class="say" id="catSay">喵～开始装扮吧！</span><span class="face">'+OUTFITS[save.outfit]+'</span>';room.appendChild(cat);
 }
 function renderTray(){
   const box=$('items');box.innerHTML='';
@@ -254,8 +256,18 @@ function beginDrag(e,i,el){
       if(near>=0)toast(`这里是放「${items[near].name}」的哦`)}};
   addEventListener('pointermove',move);addEventListener('pointerup',up);
 }
+const OUTFITS=['🐱','🐱🎀','🐱🧣','🐱👓','🐱👑','🐱🌸'];
 const PRAISE=['好好看！💕','就是这个感觉！','温馨度+1 🧁','猫猫很满意！🐱','太治愈啦～','眼光真好！🎀','小窝变漂亮了！'];
 const STYLES=[['奶油','none','#fff3d6'],['草莓','hue-rotate(-35deg) saturate(1.5)','#ffe0ec'],['薄荷','hue-rotate(70deg) saturate(1.2)','#dcf7e8']];
+function comboHit(){
+  const now=Date.now();combo=(now-lastPlace<7000)?combo+1:1;lastPlace=now;
+  const gain=5+combo*2;save.coins+=gain;persist();
+  if(combo>=3)toast(`🔥 ${combo} 连摆！金币 +${gain}`);
+  if(combo===5||combo===10||combo===15){timeLeft+=8;toast(`🎁 连摆奖励 +8 秒！`);beep(1320,.25,'triangle',.07)}
+  const left=items.length-placed;
+  if(left===3)catSay('就差 3 件啦，加油！🐱');if(left===1)catSay('最后一件！冲鸭！💕');
+  $('lvSub').textContent=`🪙 ${save.coins} · 温馨度 ${Math.round(placed/items.length*100)}%`;
+}
 function catSay(t){const s=$('catSay');if(s)s.textContent=t}
 function hearts(el){const r=el.getBoundingClientRect();for(let k=0;k<6;k++){const s=document.createElement('div');s.className='heart';s.textContent=['💗','💕','🌸'][k%3];
   s.style.cssText=`left:${r.left+r.width/2+(Math.random()-.5)*60}px;top:${r.top}px;font-size:${15+Math.random()*13}px`;document.body.appendChild(s);setTimeout(()=>s.remove(),1150)}}
@@ -278,7 +290,7 @@ function place(i){
   if(unlocked.length)setTimeout(()=>toast('🔓 解锁了「'+unlocked.join('、')+'」'),350);
   renderTray();updateHud();
   $('count').textContent=`温馨度 ${Math.round(placed/items.length*100)}% · 已摆放 ${placed} / ${items.length}`;
-  pickStyle(i,()=>{if(placed===items.length)win()});
+  catSay(PRAISE[Math.floor(Math.random()*PRAISE.length)]);hearts($('slot'+i));comboHit();if(placed===items.length)setTimeout(win,500);
 }
 function burst(el){const r=el.getBoundingClientRect();
   for(let k=0;k<10;k++){const s=document.createElement('div');s.textContent=['✨','⭐','💫'][k%3];
@@ -293,7 +305,7 @@ function win(){
   $('winTitle').textContent=level>=60?'全部装完啦！🏆':'装好啦！';
   $('winStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);
   $('winStars').style.color='#fde68a';
-  $('winText').innerHTML=`第 ${level} 关「${THEMES[(level-1)%60][0]}」完成 🐱 猫猫贴纸 +1（已收集 ${Object.keys(save.stars).length} 张）<br>剩余时间 ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} · ${items.length} 件家具全部归位`;
+  save.coins+=50+stars*30;persist();$('winText').innerHTML=`第 ${level} 关「${THEMES[(level-1)%60][0]}」完成 🐱 猫猫贴纸 +1（已收集 ${Object.keys(save.stars).length} 张）<br>剩余时间 ${Math.floor(timeLeft/60)}:${String(timeLeft%60).padStart(2,'0')} · ${items.length} 件家具全部归位<br>🪙 金币 +${50+stars*30}（共 ${save.coins}）`;
   $('nextBtn').textContent=level>=60?'回到选关':'下一间屋子 →';
   setTimeout(()=>{$('win').classList.add('show');confetti();[660,880,1100].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.06),i*140))},650);
 }
@@ -327,6 +339,13 @@ function fakeAd(done){
   const iv=setInterval(()=>{c--;$('adCount').textContent=c;
     if(c<=0){clearInterval(iv);closeOv('ad');done()}},800);
 }
+$('giftBtn').onclick=()=>{const today=new Date().toDateString();
+  if(save.giftDay===today){toast('🎁 今天领过啦，明天再来');return}
+  save.giftDay=today;save.coins+=100;persist();toast('🎁 每日礼包：金币 +100！');beep(1180,.25,'triangle',.07)};
+$('outfitBtn').onclick=()=>{if(save.coins<60){toast('🪙 金币不够啦，摆家具赚金币吧');return}
+  save.coins-=60;save.outfit=(save.outfit+1)%OUTFITS.length;persist();
+  const f=document.querySelector('#cat .face');if(f)f.textContent=OUTFITS[save.outfit];
+  catSay('新造型好看吗？💕');toast('🎀 猫猫换装成功！-60 金币');beep(1250,.2,'triangle',.06)};
 $('playBtn').onclick=()=>{closeOv('home');startLevel(Math.min(save.unlocked,60))};
 $('levelsBtn').onclick=openMap;
 $('menuBtn').onclick=openMap;
