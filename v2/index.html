@@ -237,7 +237,7 @@ function renderRoom(theme){
     const sc=BIG.includes(it.name)?1.45:ZONE[it.name]==='surface'?.82:1.05;
     const depth=.82+it.y/100*.36;
     d.style.cssText=`left:${it.x}%;top:${it.y}%;width:${size*sc}px;height:${(size+8)*sc}px;z-index:${Math.round(it.y)};transform:translate(-50%,-50%) scale(${depth})`;
-    d.innerHTML=`<div class="ghost">${icon(it,size*.52)}</div><div class="nm">${it.name}</div>`;
+    d.innerHTML=`<div class="ghost">${icon(it,size*.52*sc)}</div><div class="nm">${it.name}</div>`;
     room.appendChild(d)});
   const rug=document.createElement('div');rug.id='rug';room.appendChild(rug);
   for(let k=0;k<3;k++){const d=document.createElement('button');d.className='dust';d.textContent='💨';
