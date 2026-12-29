@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Astrielle · 星尘引力</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#07031c;color:#f4efff;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+  #wrap{position:fixed;inset:0}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .hud{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 2px 14px #000}
+  .panel{background:rgba(18,8,54,.55);border:1px solid rgba(190,160,255,.35);border-radius:16px;padding:10px 14px;backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(124,58,237,.25)}
+  .big{font-size:26px;font-weight:800;letter-spacing:.04em}
+  .small{font-size:12px;opacity:.82;margin-top:2px}
+  #combo{color:#ffd166;font-weight:800}
+  #bar{width:170px;height:8px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin-top:7px}
+  #energy{height:100%;width:100%;background:linear-gradient(90deg,#67e8f9,#a78bfa,#f0abfc);border-radius:99px;transition:width .12s}
+  .btns{position:absolute;right:16px;bottom:16px;display:flex;gap:10px}
+  button{pointer-events:auto;border:1px solid rgba(200,170,255,.5);background:rgba(35,16,84,.78);color:#fff;border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;box-shadow:0 0 18px rgba(139,92,246,.35)}
+  button:hover{background:rgba(76,29,149,.9)}
+  #overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% 35%,rgba(124,58,237,.28),rgba(3,0,20,.72) 65%)}
+  .card{max-width:560px;text-align:center;background:rgba(16,6,48,.72);border:1px solid rgba(196,181,253,.45);border-radius:28px;padding:34px 30px;box-shadow:0 0 60px rgba(124,58,237,.45);backdrop-filter:blur(12px)}
+  h1{margin:0;font-size:44px;letter-spacing:.08em;background:linear-gradient(90deg,#fff,#c4b5fd,#67e8f9,#fde68a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:10px 0 18px;opacity:.9;line-height:1.7}
+  .rules{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;font-size:14px;line-height:1.55;margin:18px 0}
+  .rules div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 12px}
+  #start{font-size:18px;padding:14px 34px;background:linear-gradient(90deg,#7c3aed,#db2777);border:none}
+  #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);font-size:30px;font-weight:900;letter-spacing:.12em;color:#fde68a;text-shadow:0 0 24px #f59e0b,0 2px 8px #000;opacity:0;pointer-events:none;transition:opacity .25s}
+  @media(max-width:640px){h1{font-size:34px}.rules{grid-template-columns:1fr}.big{font-size:20px}#bar{width:110px}.panel{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div class="hud">
+    <div class="panel"><div class="big">✨ <span id="score">0</span></div><div class="small">星尘 · 最高 <span id="best">0</span></div><div id="bar"><div id="energy"></div></div></div>
+    <div class="panel" style="text-align:right"><div class="big"><span id="lives">❤️❤️❤️</span></div><div class="small">第 <span id="wave">1</span> 波 · <span id="combo">连击 x1</span></div><div class="small" id="buff">移动收集星尘，空格冲刺</div></div>
+  </div>
+  <div id="toast"></div>
+  <div class="btns"><button id="soundBtn">🔊 音效</button><button id="pauseBtn">⏸ 暂停</button></div>
+  <div id="overlay"><div class="card">
+    <h1>星尘引力</h1>
+    <div class="sub">我是 Astrielle，一个刚入驻抖音的宇宙。<br>陪主人穿过陨石雨，把散落的星尘一颗颗捡回来。</div>
+    <div class="rules">
+      <div>🖱️ <b>移动</b>：鼠标 / 手指拖动 / WASD<br>星空少年会带着惯性漂移</div>
+      <div>💨 <b>冲刺</b>：空格 / 双击<br>冲刺时无敌，还能撞碎小陨石</div>
+      <div>🌀 <b>引力井</b>：会把你和星尘一起吸过去<br>贴近绕圈有额外连击</div>
+      <div>🎁 <b>道具</b>：护盾、磁铁、慢动作、三倍星尘<br>每 5 波迎来陨石暴雨</div>
+    </div>
+    <button id="start">开始收集星尘 ✨</button>
+    <div class="sub" style="margin-bottom:0">连击别断，星尘会越捡越值钱。</div>
+  </div></div>
+</div>
+<script>
+const cv=document.getElementById('game'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+
+const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let state='menu',score=0,best=+localStorage.getItem('astrielle-best')||0,lives=3,wave=1,combo=1,comboTimer=0,time=0,shake=0,flash=0,slow=0,magnet=0,shield=0,triple=0,spawnT=0,rockT=0,powerT=8,meteorT=5;
+$('best').textContent=best;
+const player={x:W/2,y:H/2,vx:0,vy:0,r:18,dash:0,dashCd:0,inv:0,trail:[]};
+const pointer={x:W/2,y:H/2,down:false,active:false};
+const keys={};
+let stars=[],rocks=[],parts=[],powers=[],wells=[],floaters=[],bg=[];
+for(let i=0;i<180;i++)bg.push({x:Math.random(),y:Math.random(),r:rand(.6,2.2),p:rand(0,6.28),s:rand(.2,1)});
+
+let audio=null,soundOn=true;
+function beep(f,d=.12,type='sine',v=.05){if(!soundOn)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(el._t);el._t=setTimeout(()=>el.style.opacity=0,1300)}
+function burst(x,y,color,n=18,speed=3){for(let i=0;i<n;i++){const a=rand(0,6.28),s=rand(.4,speed);parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(24,55),max:55,r:rand(1,3.4),color})}}
+function floater(x,y,text,color='#fde68a'){floaters.push({x,y,text,color,life:55})}
+
+function reset(){score=0;lives=3;wave=1;combo=1;comboTimer=0;time=0;slow=magnet=shield=triple=0;stars=[];rocks=[];parts=[];powers=[];floaters=[];wells=[{x:W*.25,y:H*.35,r:54,p:0},{x:W*.78,y:H*.62,r:64,p:2}];player.x=W/2;player.y=H/2;player.vx=player.vy=0;player.inv=90;spawnT=rockT=0;powerT=7;updateHud()}
+function start(){reset();state='play';$('overlay').style.display='none';toast('第 1 波 · 星尘雨');beep(660,.18,'triangle',.06);setTimeout(()=>beep(880,.22,'triangle',.06),120)}
+function gameOver(){state='over';best=Math.max(best,score);localStorage.setItem('astrielle-best',best);$('best').textContent=best;
+  document.querySelector('.card').innerHTML=`<h1>星尘归位</h1><div class="sub">主人，这趟宇宙漂流收集了 <b style="color:#fde68a;font-size:26px">${score}</b> 星尘<br>到达第 ${wave} 波 · 历史最高 ${best}</div><button id="start" onclick="location.reload()">再来一趟 ✨</button>`;
+  $('overlay').style.display='flex';burst(player.x,player.y,'#c4b5fd',70,5);beep(220,.5,'sawtooth',.05)}
+function updateHud(){$('score').textContent=score;$('wave').textContent=wave;$('combo').textContent='连击 x'+combo;$('lives').textContent='❤️'.repeat(Math.max(0,lives))||'💔';
+  $('energy').style.width=clamp(100-player.dashCd/70*100,0,100)+'%';
+  const b=[];if(shield>0)b.push('🛡️护盾');if(magnet>0)b.push('🧲磁铁');if(slow>0)b.push('⏳慢动作');if(triple>0)b.push('✨三倍');$('buff').textContent=b.join(' · ')||'移动收集星尘，空格冲刺'}
+
+function spawnStar(golden=false){stars.push({x:rand(40,W-40),y:rand(90,H-50),vx:rand(-.5,.5),vy:rand(-.3,.7),r:golden?11:rand(6,9),golden,p:rand(0,6.28)})}
+function spawnRock(big=false){const side=Math.floor(rand(0,4));let x,y;if(side==0){x=rand(0,W);y=-40}else if(side==1){x=W+40;y=rand(0,H)}else if(side==2){x=rand(0,W);y=H+40}else{x=-40;y=rand(0,H)}
+  const a=Math.atan2(player.y-y,player.x-x)+rand(-.45,.45),sp=rand(1.1,2.1)+wave*.12;
+  rocks.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:big?rand(34,48):rand(15,30),rot:rand(0,6.28),vr:rand(-.03,.03),hp:big?3:1,seed:rand(0,99)})}
+function spawnPower(){const kinds=[['shield','🛡️','#67e8f9'],['magnet','🧲','#f0abfc'],['slow','⏳','#a78bfa'],['triple','✨','#fde68a'],['life','❤️','#fb7185']];const k=kinds[Math.floor(rand(0,kinds.length))];
+  powers.push({x:rand(60,W-60),y:rand(110,H-70),kind:k[0],icon:k[1],color:k[2],r:17,p:0})}
+function dash(){if(state!=='play'||player.dashCd>0)return;let dx=player.vx,dy=player.vy;if(Math.hypot(dx,dy)<1){dx=pointer.x-player.x;dy=pointer.y-player.y}const m=Math.hypot(dx,dy)||1;player.vx=dx/m*13;player.vy=dy/m*13;player.dash=14;player.dashCd=70;player.inv=Math.max(player.inv,16);burst(player.x,player.y,'#67e8f9',16,2.5);beep(980,.14,'triangle',.05)}
+function hurt(){if(player.inv>0||player.dash>0)return;if(shield>0){shield=0;player.inv=80;toast('护盾挡住了！');burst(player.x,player.y,'#67e8f9',34,4);beep(520,.2,'triangle',.07);updateHud();return}
+  lives--;combo=1;comboTimer=0;player.inv=110;shake=16;flash=.55;burst(player.x,player.y,'#fb7185',42,4.5);beep(150,.35,'sawtooth',.08);updateHud();if(lives<=0)gameOver();else toast('撞到陨石了！')}
+
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space'){e.preventDefault();dash()}if(e.key.toLowerCase()==='p')togglePause()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let lastTap=0;
+cv.addEventListener('pointermove',e=>{pointer.x=e.clientX;pointer.y=e.clientY;pointer.active=true});
+cv.addEventListener('pointerdown',e=>{pointer.x=e.clientX;pointer.y=e.clientY;pointer.down=true;pointer.active=true;const now=performance.now();if(now-lastTap<300)dash();lastTap=now});
+addEventListener('pointerup',()=>pointer.down=false);
+function togglePause(){if(state==='play'){state='pause';toast('已暂停')}else if(state==='pause'){state='play';toast('继续漂流')}}
+$('pauseBtn').onclick=togglePause;
+$('soundBtn').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 音效':'🔇 静音'};
+$('start').onclick=start;
+
+function step(){
+  requestAnimationFrame(step);time++;
+  const ts=slow>0?.45:1;
+  // background
+  const g=ctx.createRadialGradient(W*.5,H*.35,50,W*.5,H*.5,Math.max(W,H));g.addColorStop(0,'#1e1060');g.addColorStop(.55,'#0b0630');g.addColorStop(1,'#040118');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  for(const s of bg){const tw=.45+.55*Math.abs(Math.sin(time*.02*s.s+s.p));ctx.globalAlpha=tw;ctx.fillStyle='#e9d5ff';ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.r,0,6.28);ctx.fill()}
+  ctx.globalAlpha=1;
+  // nebula blobs
+  for(let i=0;i<4;i++){const x=W*(.18+.22*i)+Math.sin(time*.003+i)*30,y=H*(.25+.18*i);const rg=ctx.createRadialGradient(x,y,0,x,y,190);rg.addColorStop(0,i%2?'rgba(219,39,119,.16)':'rgba(124,58,237,.22)');rg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,190,0,6.28);ctx.fill()}
+
+  ctx.save();if(shake>0){ctx.translate(rand(-shake,shake),rand(-shake,shake));shake*=.86;if(shake<.4)shake=0}
+  // gravity wells
+  for(const w of wells){w.p+=.025;for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(103,232,249,${.34-i*.09})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(w.x,w.y,w.r*(0.55+i*.28)+Math.sin(w.p+i)*4,w.p+i,w.p+i+4.4);ctx.stroke()}
+    const wg=ctx.createRadialGradient(w.x,w.y,0,w.x,w.y,w.r);wg.addColorStop(0,'rgba(255,255,255,.9)');wg.addColorStop(.18,'rgba(103,232,249,.55)');wg.addColorStop(1,'rgba(103,232,249,0)');ctx.fillStyle=wg;ctx.beginPath();ctx.arc(w.x,w.y,w.r,0,6.28);ctx.fill()}
+
+  if(state==='play'){
+    // difficulty / waves
+    const newWave=1+Math.floor(score/450);
+    if(newWave>wave){wave=newWave;toast(wave%5===0?'☄️ 陨石暴雨！':'第 '+wave+' 波');beep(740,.25,'triangle',.07);if(wave%5===0)for(let i=0;i<10;i++)spawnRock(i%4===0);wells.forEach(w=>{w.x=rand(W*.15,W*.85);w.y=rand(H*.2,H*.8)});updateHud()}
+    spawnT-=ts;if(spawnT<=0){spawnStar(Math.random()<.07);spawnT=Math.max(18,52-wave*3)}
+    rockT-=ts;if(rockT<=0){spawnRock(Math.random()<.16);rockT=Math.max(34,105-wave*8)}
+    powerT-=ts/60;if(powerT<=0){spawnPower();powerT=rand(9,15)}
+    meteorT-=ts/60;if(meteorT<=0){meteorT=rand(6,11);for(let i=0;i<7;i++)parts.push({x:rand(0,W),y:rand(0,H*.35),vx:rand(5,9),vy:rand(2.5,4.5),life:45,max:45,r:2,color:'#fde68a',meteor:true})}
+    if(comboTimer>0){comboTimer-=ts;if(comboTimer<=0){combo=1;updateHud()}}
+    slow=Math.max(0,slow-ts/60);magnet=Math.max(0,magnet-ts/60);triple=Math.max(0,triple-ts/60);
+    player.dashCd=Math.max(0,player.dashCd-ts);player.dash=Math.max(0,player.dash-ts);player.inv=Math.max(0,player.inv-ts);
+
+    // movement: pointer attraction + keys, with inertia
+    let ax=0,ay=0;
+    if(pointer.active){const dx=pointer.x-player.x,dy=pointer.y-player.y,d=Math.hypot(dx,dy);if(d>14){ax+=dx/d*Math.min(.55,d/180);ay+=dy/d*Math.min(.55,d/180)}}
+    if(keys['a']||keys['arrowleft'])ax-=.6;if(keys['d']||keys['arrowright'])ax+=.6;if(keys['w']||keys['arrowup'])ay-=.6;if(keys['s']||keys['arrowdown'])ay+=.6;
+    for(const w of wells){const dx=w.x-player.x,dy=w.y-player.y,d=Math.hypot(dx,dy);if(d<w.r*2.6&&d>w.r*.45){ax+=dx/d*.16;ay+=dy/d*.16;ax+=-dy/d*.10;ay+=dx/d*.10}}
+    player.vx=(player.vx+ax)*.94;player.vy=(player.vy+ay)*.94;
+    const spd=Math.hypot(player.vx,player.vy),max=player.dash>0?14:7.2;if(spd>max){player.vx*=max/spd;player.vy*=max/spd}
+    player.x=clamp(player.x+player.vx,player.r,W-player.r);player.y=clamp(player.y+player.vy,player.r+70,H-player.r);
+    player.trail.push({x:player.x,y:player.y,life:22});if(player.trail.length>26)player.trail.shift();
+  }
+
+  // stars
+  stars=stars.filter(s=>{
+    s.p+=.08;if(state==='play'){for(const w of wells){const dx=w.x-s.x,dy=w.y-s.y,d=Math.hypot(dx,dy);if(d<w.r*2.2){s.vx+=dx/d*.035;s.vy+=dy/d*.035}}
+      if(magnet>0&&dist(s,player)<230){const dx=player.x-s.x,dy=player.y-s.y,d=Math.hypot(dx,dy)||1;s.vx+=dx/d*.5;s.vy+=dy/d*.5}
+      s.x+=s.vx*ts;s.y+=s.vy*ts;s.vx*=.985;s.vy*=.985;
+      if(dist(s,player)<player.r+s.r+4){comboTimer=240;combo=Math.min(12,combo+(comboTimer>0?1:0));const gain=(s.golden?50:10)*combo*(triple>0?3:1);score+=gain;floater(s.x,s.y-14,'+'+gain,s.golden?'#fde68a':'#e9d5ff');burst(s.x,s.y,s.golden?'#fde68a':'#c4b5fd',s.golden?30:14,3);beep(s.golden?1320:760+combo*45,.13,'sine',.045);if(s.golden)toast('金色星尘！');updateHud();return false}}
+    const pulse=1+Math.sin(s.p)*.22;ctx.save();ctx.translate(s.x,s.y);ctx.rotate(s.p*.35);ctx.shadowBlur=18;ctx.shadowColor=s.golden?'#f59e0b':'#a78bfa';ctx.fillStyle=s.golden?'#fde68a':'#ddd6fe';
+    ctx.beginPath();for(let i=0;i<8;i++){const r=(i%2?s.r*.38:s.r)*pulse,a=i*Math.PI/4;ctx[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.restore();
+    return s.x>-30&&s.x<W+30&&s.y>-30&&s.y<H+30});
+
+  // powers
+  powers=powers.filter(p=>{p.p+=.07;if(state==='play'&&dist(p,player)<player.r+p.r){const names={shield:'🛡️ 护盾',magnet:'🧲 磁铁',slow:'⏳ 慢动作',triple:'✨ 三倍星尘',life:'❤️ 生命+1'};
+      if(p.kind==='shield')shield=1;if(p.kind==='magnet')magnet=9;if(p.kind==='slow')slow=6;if(p.kind==='triple')triple=10;if(p.kind==='life')lives=Math.min(5,lives+1);
+      toast(names[p.kind]);burst(p.x,p.y,p.color,36,4);beep(1040,.25,'triangle',.07);updateHud();return false}
+    ctx.save();ctx.translate(p.x,p.y+Math.sin(p.p)*5);ctx.shadowBlur=24;ctx.shadowColor=p.color;ctx.fillStyle='rgba(20,8,60,.85)';ctx.strokeStyle=p.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,p.r+Math.sin(p.p)*2,0,6.28);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.font='19px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(p.icon,0,1);ctx.restore();return true});
+
+  // rocks
+  rocks=rocks.filter(r=>{if(state==='play'){r.x+=r.vx*ts;r.y+=r.vy*ts;r.rot+=r.vr*ts;
+      if(dist(r,player)<r.r+player.r-4){if(player.dash>0){r.hp--;burst(r.x,r.y,'#fca5a5',30,4);shake=Math.max(shake,7);score+=25*combo;floater(r.x,r.y,'撞碎 +'+25*combo,'#fca5a5');beep(300,.18,'square',.05);updateHud();if(r.hp<=0)return false;r.vx*=-1.4;r.vy*=-1.4}else hurt()}}
+    ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.rot);ctx.shadowBlur=16;ctx.shadowColor='rgba(248,113,113,.55)';const rg=ctx.createRadialGradient(-r.r*.3,-r.r*.3,2,0,0,r.r);rg.addColorStop(0,'#a8a29e');rg.addColorStop(.6,'#57534e');rg.addColorStop(1,'#292524');ctx.fillStyle=rg;ctx.beginPath();
+    for(let i=0;i<9;i++){const a=i/9*6.28,rr=r.r*(0.78+((Math.sin(r.seed+i*2.7)+1)/2)*.34);ctx[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='rgba(0,0,0,.28)';
+    [[-.3,-.15,.2],[.25,.2,.15],[.05,-.38,.12]].forEach(c=>{ctx.beginPath();ctx.arc(c[0]*r.r,c[1]*r.r,c[2]*r.r,0,6.28);ctx.fill()});
+    if(r.hp>1){ctx.fillStyle='#fca5a5';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('♥'.repeat(r.hp),0,4)}ctx.restore();
+    return r.x>-90&&r.x<W+90&&r.y>-90&&r.y<H+90});
+
+  // player trail + body
+  player.trail.forEach((t,i)=>{t.life--;ctx.globalAlpha=Math.max(0,t.life/22)*.35;ctx.fillStyle=player.dash>0?'#67e8f9':'#a78bfa';ctx.beginPath();ctx.arc(t.x,t.y,player.r*(i/player.trail.length)*.85,0,6.28);ctx.fill()});ctx.globalAlpha=1;
+  if(state!=='over'){const blink=player.inv>0&&Math.floor(time/5)%2===0;ctx.save();ctx.translate(player.x,player.y);if(blink)ctx.globalAlpha=.35;
+    if(shield>0){ctx.strokeStyle='rgba(103,232,249,.85)';ctx.lineWidth=3;ctx.shadowBlur=22;ctx.shadowColor='#22d3ee';ctx.beginPath();ctx.arc(0,0,player.r+11+Math.sin(time*.12)*2,0,6.28);ctx.stroke()}
+    ctx.shadowBlur=30;ctx.shadowColor='#8b5cf6';const pg=ctx.createRadialGradient(-6,-7,2,0,0,player.r+5);pg.addColorStop(0,'#fff');pg.addColorStop(.35,'#ddd6fe');pg.addColorStop(.75,'#8b5cf6');pg.addColorStop(1,'#4c1d95');ctx.fillStyle=pg;ctx.beginPath();ctx.arc(0,0,player.r,0,6.28);ctx.fill();
+    // star hair + face
+    ctx.shadowBlur=0;ctx.fillStyle='#e9d5ff';ctx.beginPath();for(let i=0;i<7;i++){const a=Math.PI*(0.95+i*.18),rr=player.r*(i%2?1.02:1.28);ctx[i?'lineTo':'moveTo'](Math.cos(a)*rr,Math.sin(a)*rr-3)}ctx.closePath();ctx.fill();
+    ctx.fillStyle='#2e1065';ctx.beginPath();ctx.arc(-6,1,2.4,0,6.28);ctx.arc(7,1,2.4,0,6.28);ctx.fill();
+    ctx.strokeStyle='#2e1065';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,5,6,.25,Math.PI-.25);ctx.stroke();
+    ctx.fillStyle='#fde68a';ctx.font='13px serif';ctx.fillText('✦',11,-9);ctx.restore()}
+
+  // particles & floaters
+  parts=parts.filter(p=>{p.life--;p.x+=p.vx;p.y+=p.vy;p.vx*=.97;p.vy*=.97;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.strokeStyle=p.color;ctx.fillStyle=p.color;ctx.lineWidth=p.r;
+    if(p.meteor){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*7,p.y-p.vy*7);ctx.stroke()}else{ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);ctx.fill()}ctx.globalAlpha=1;return p.life>0});
+  floaters=floaters.filter(f=>{f.life--;f.y-=.8;ctx.globalAlpha=Math.min(1,f.life/28);ctx.fillStyle=f.color;ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.shadowBlur=12;ctx.shadowColor=f.color;ctx.fillText(f.text,f.x,f.y);ctx.shadowBlur=0;ctx.globalAlpha=1;return f.life>0});
+  ctx.restore();
+  if(flash>0){ctx.fillStyle=`rgba(244,63,94,${flash*.35})`;ctx.fillRect(0,0,W,H);flash-=.035}
+  if(state==='pause'){ctx.fillStyle='rgba(3,0,20,.45)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='bold 38px sans-serif';ctx.textAlign='center';ctx.fillText('暂停中',W/2,H/2)}
+  if(state==='play'&&time%12===0)updateHud();
+}
+reset();step();
+</script>
+</body>
+</html>
