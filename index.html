@@ -49,20 +49,20 @@ header{padding:12px 16px 6px;display:flex;align-items:center;gap:10px}
 #tools{display:flex;gap:10px;padding:0 12px}
 .tool{flex:1;border:1px solid rgba(196,181,253,.45);background:rgba(35,16,84,.75);color:#fff;border-radius:16px;padding:11px;font-size:14px;cursor:pointer}
 .tool:active{transform:scale(.97)}
-.overlay{position:fixed;inset:0;background:rgba(5,2,24,.72);display:none;align-items:center;justify-content:center;padding:20px;z-index:80;backdrop-filter:blur(5px)}
+.overlay{position:fixed;inset:0;background:rgba(255,228,238,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:80;backdrop-filter:blur(5px)}
 .overlay.show{display:flex}
-.card{width:min(440px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#2a1660,#170b3d);border:1px solid rgba(196,181,253,.55);border-radius:28px;padding:28px 24px;text-align:center;box-shadow:0 0 60px rgba(124,58,237,.5)}
-.card h1{margin:0 0 6px;font-size:34px;background:linear-gradient(90deg,#fff,#c4b5fd,#67e8f9,#fde68a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{width:min(440px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#fff7fa,#ffeef6);border:1px solid rgba(244,164,196,.65);border-radius:28px;padding:28px 24px;text-align:center;box-shadow:0 18px 50px rgba(219,112,147,.35);color:#7a3b52}
+.card h1{margin:0 0 6px;font-size:34px;background:linear-gradient(90deg,#db2777,#f472b6,#fb923c);-webkit-background-clip:text;background-clip:text;color:transparent}
 .card p{line-height:1.75;opacity:.92}
-.bigbtn{display:block;width:100%;border:none;border-radius:999px;padding:15px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(90deg,#7c3aed,#db2777);cursor:pointer;margin-top:14px;box-shadow:0 10px 26px rgba(219,39,119,.4)}
-.ghostbtn{display:block;width:100%;border:1px solid rgba(196,181,253,.5);border-radius:999px;padding:12px;font-size:15px;color:#fff;background:transparent;cursor:pointer;margin-top:10px}
+.bigbtn{display:block;width:100%;border:none;border-radius:999px;padding:15px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(90deg,#f472b6,#db2777);cursor:pointer;margin-top:14px;box-shadow:0 10px 26px rgba(219,39,119,.4)}
+ .ghostbtn{display:block;width:100%;border:1px solid rgba(244,164,196,.7);border-radius:999px;padding:12px;font-size:15px;color:#a14d6d;background:transparent;cursor:pointer;margin-top:10px}
 .levels{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:16px}
-.lv{aspect-ratio:1;border-radius:14px;border:1px solid rgba(196,181,253,.45);background:rgba(255,255,255,.07);color:#fff;font-size:15px;cursor:pointer;position:relative}
+.lv{aspect-ratio:1;border-radius:14px;border:1px solid rgba(244,164,196,.6);background:#fff;color:#a14d6d;font-size:15px;cursor:pointer;position:relative}
 .lv.lock{opacity:.35}
-.lv.done{background:linear-gradient(180deg,rgba(124,58,237,.65),rgba(219,39,119,.45))}
+.lv.done{background:linear-gradient(180deg,#fbcfe8,#f9a8d4)}
 .lv small{position:absolute;left:0;right:0;bottom:3px;font-size:9px;color:#fde68a}
 #hand{position:fixed;z-index:70;font-size:42px;pointer-events:none;display:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
-#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:rgba(20,8,54,.9);border:1px solid rgba(253,230,138,.6);color:#fde68a;padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .25s;z-index:90;pointer-events:none;white-space:nowrap}
+#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#fff;border:1px solid rgba(244,164,196,.8);color:#c2187a;box-shadow:0 8px 24px rgba(219,112,147,.3);padding:10px 18px;border-radius:999px;font-weight:800;opacity:0;transition:opacity .25s;z-index:90;pointer-events:none;white-space:nowrap}
 .confetti{position:fixed;z-index:85;pointer-events:none;font-size:20px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(560deg);opacity:.9}}
 #cat{position:absolute;right:10px;bottom:8px;z-index:5;text-align:center;pointer-events:none}
